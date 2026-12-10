@@ -2,11 +2,22 @@
 
 const itemService = require('../services/itemService');
 const aiEngineService = require('../services/aiEngineService');
+const visualSearchService = require('../services/visualSearchService');
 const { success, paginated, asyncHandler, buildPagination } = require('../utils/response');
 
 const analyzeImage = asyncHandler(async (req, res) => {
   const analysis = await aiEngineService.analyzeItemImage(req.file);
   return success(res, 200, analysis, 'Image analyzed by ReWearX AI Engine.');
+});
+
+// POST /search/visual  — photo -> AI Engine attributes -> ranked catalogue matches.
+const visualSearch = asyncHandler(async (req, res) => {
+  const limit = Math.min(30, Math.max(1, parseInt(req.body?.limit || '12', 10) || 12));
+  const result = await visualSearchService.search(req.file, {
+    viewerUserId: req.user?.id || null,
+    limit,
+  });
+  return success(res, 200, result, 'Visual search results.');
 });
 
 const shouldUseNlpSearch = (req, searchQuery) => {
@@ -239,4 +250,5 @@ module.exports = {
   setPrimaryImage,
   search,
   analyzeImage,
+  visualSearch,
 };

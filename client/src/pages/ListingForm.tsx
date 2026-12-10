@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { Check, ChevronRight, AlertTriangle, Trash2, Loader2, MapPin } from 'lucide-react';
+import { Check, ChevronRight, AlertTriangle, Trash2, Loader2, MapPin, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import ImageUploader, { UploaderImage } from '../components/ui/ImageUploader';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -9,6 +9,7 @@ import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import { itemsApi, categoriesApi } from '../lib/api';
 import { apiConditionFromUI, apiGenderFromUI, ApiCategory } from '../lib/api/types';
+import type { AIAnalysisResult } from '../lib/api/items';
 import {
   sizes,
   genders,
@@ -63,6 +64,44 @@ const empty: FormState = {
   is_available: true,
 };
 
+// ── AI analysis → form value mapping ──
+// The server returns Title Case labels (aiEngineService.js); the form uses its own codes.
+const lc = (v?: string | null) => (v || '').trim().toLowerCase();
+
+const AI_GENDER: Record<string, FormState['gender']> = { men: 'Male', women: 'Female', unisex: 'Unisex' };
+const AI_SEASON: Record<string, FormState['season']> = {
+  summer: 'summer',
+  winter: 'winter',
+  'all season': 'undefined',
+};
+// Engine colours that are not in the web colour list.
+const AI_COLOR_ALIASES: Record<string, string> = { cream: 'Beige', olive: 'Green' };
+
+const pickOption = <T extends string>(value: string | undefined, allowed: readonly T[]): T | '' => {
+  const v = lc(value);
+  return (allowed as readonly string[]).includes(v) ? (v as T) : '';
+};
+
+const mapAIColor = (value?: string): string => {
+  const v = lc(value);
+  if (!v) return '';
+  const alias = AI_COLOR_ALIASES[v];
+  if (alias) return alias;
+  return controlledColors.find((c) => c.toLowerCase() === v) || '';
+};
+
+const flattenCategories = (cats: ApiCategory[]): ApiCategory[] =>
+  cats.flatMap((c) => [c, ...flattenCategories(c.subcategories || [])]);
+
+const matchAICategory = (result: AIAnalysisResult, cats: ApiCategory[]): number | '' => {
+  const all = flattenCategories(cats);
+  const id = Number(result.categoryId);
+  if (Number.isFinite(id) && id > 0 && all.some((c) => c.id === id)) return id;
+  const names = new Set([result.categoryName, result.canonicalCategory].map(lc).filter(Boolean));
+  const byName = all.find((c) => names.has(lc(c.name)));
+  return byName ? byName.id : '';
+};
+
 export default function ListingForm({ params, mode }: ListingFormProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -78,6 +117,9 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
   const [apiCategories, setApiCategories] = useState<ApiCategory[]>([]);
   const [loadingItem, setLoadingItem] = useState(mode === 'edit');
   const [deleting, setDeleting] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [aiResult, setAiResult] = useState<AIAnalysisResult | null>(null);
+  const [aiFilled, setAiFilled] = useState<string[]>([]);
 
   useEffect(() => {
     categoriesApi
@@ -138,6 +180,70 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
     setForm((f) => ({ ...f, [key]: value }));
     setDirty(true);
   };
+
+  // Analyse the cover photo (first newly-added image) and pre-fill the details step.
+  const aiSourceImage = form.images.find((img) => img.file);
+
+  const handleAnalyze = async () => {
+    if (!aiSourceImage?.file || analyzing) return;
+    setAnalyzing(true);
+    setAiResult(null);
+    setAiFilled([]);
+    try {
+      const result = await itemsApi.analyze(aiSourceImage.file);
+      setAiResult(result);
+
+      if (!result.isClothing || result.status === 'rejected') {
+        toast(result.rejectedReason || 'This photo does not look like a clothing item.', 'error');
+        return;
+      }
+
+      const suggested: Partial<FormState> = {
+        categoryId: matchAICategory(result, apiCategories),
+        gender: AI_GENDER[lc(result.gender)] || '',
+        color: mapAIColor(result.color),
+        sleeveLength: pickOption(result.sleeveLength, sleeveLengths.map((o) => o.value)),
+        pattern: pickOption(result.pattern, patterns.map((o) => o.value)),
+        occasion: pickOption(result.occasion, occasions.map((o) => o.value)),
+        season: AI_SEASON[lc(result.season)] || '',
+      };
+
+      const accepted = Object.fromEntries(
+        Object.entries(suggested).filter(([, v]) => v !== '' && v !== undefined)
+      ) as Partial<FormState>;
+      const suggestedTitle = (result.suggestedTitle || '').slice(0, 150);
+      const suggestedDescription = (result.suggestedDescription || '').slice(0, 5000);
+
+      setForm((prev) => ({
+        ...prev,
+        ...accepted,
+        // Never overwrite text the user already typed.
+        title: prev.title.trim() ? prev.title : suggestedTitle || prev.title,
+        description: prev.description.trim() ? prev.description : suggestedDescription || prev.description,
+      }));
+
+      const filled: string[] = Object.keys(accepted);
+      if (!form.title.trim() && suggestedTitle) filled.push('title');
+      if (!form.description.trim() && suggestedDescription) filled.push('description');
+      setAiFilled(filled);
+      setDirty(true);
+      toast('AI filled in the details. Please review them before publishing.', 'success');
+    } catch (err) {
+      toast(
+        err instanceof Error ? `AI analysis failed: ${err.message}` : 'AI analysis is unavailable right now.',
+        'error'
+      );
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const aiTag = (field: keyof FormState) =>
+    aiFilled.includes(field) ? (
+      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-accent align-middle">
+        <Sparkles size={9} /> AI
+      </span>
+    ) : null;
 
   const validateStep = (s: number): boolean => {
     if (s === 1) return form.images.length > 0;
@@ -336,6 +442,60 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
               {touched.images && form.images.length === 0 && (
                 <p className="text-red-600 text-xs mt-3 font-semibold">At least one image required</p>
               )}
+
+              {/* ── AI auto-fill ── */}
+              <div className="mt-5 rounded-2xl border border-border/60 bg-muted/20 p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                  <div>
+                    <p className="font-headings font-bold text-primary text-sm flex items-center gap-1.5">
+                      <Sparkles size={14} className="text-accent" /> Fill details with AI
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {aiSourceImage
+                        ? 'We analyse your first new photo and suggest the category, colour, pattern and more.'
+                        : 'Add a photo first. AI reads newly uploaded photos only.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAnalyze}
+                    disabled={!aiSourceImage || analyzing}
+                    className="px-5 py-2.5 rounded-xl bg-accent text-accent-foreground font-bold uppercase tracking-wider text-[11px] hover:bg-accent/90 flex items-center justify-center gap-2 shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                  >
+                    {analyzing ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+                    {analyzing ? 'Analysing…' : aiResult ? 'Analyse again' : 'Analyse with AI'}
+                  </button>
+                </div>
+
+                {aiResult && (!aiResult.isClothing || aiResult.status === 'rejected') && (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
+                    <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
+                    <span>
+                      {aiResult.rejectedReason || 'This photo does not look like a clothing item.'} Try a clear
+                      photo of a single garment, or fill the details yourself.
+                    </span>
+                  </div>
+                )}
+
+                {aiResult && aiResult.isClothing && aiResult.status !== 'rejected' && (
+                  <div className="mt-3 rounded-xl border border-accent/30 bg-accent/5 p-3 text-xs text-primary/80">
+                    <p className="font-semibold text-primary">
+                      Detected: {aiResult.productType?.replace(/_/g, ' ') || 'clothing item'}
+                      {typeof aiResult.confidence === 'number' && (
+                        <span className="text-muted-foreground font-normal">
+                          {' '}
+                          · {Math.round(aiResult.confidence * 100)}% confidence
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-1">
+                      Filled {aiFilled.length} field{aiFilled.length === 1 ? '' : 's'}. Fields marked{' '}
+                      <span className="font-bold text-accent">AI</span> on the next step are suggestions, so
+                      check them before publishing.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -343,7 +503,7 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
             <div className="space-y-6">
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-primary/80">
-                  Title <span className="text-red-500">*</span>
+                  Title <span className="text-red-500">*</span>{aiTag('title')}
                 </label>
                 <input
                   value={form.title}
@@ -368,7 +528,7 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
               {/* ── Main Category Selection ── */}
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-primary/80">
-                  Main Category <span className="text-red-500">*</span>
+                  Main Category <span className="text-red-500">*</span>{aiTag('categoryId')}
                 </label>
                 <select
                   value={form.categoryId}
@@ -458,7 +618,7 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
 
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-primary/80 mb-2 block">
-                  Gender <span className="text-red-500">*</span>
+                  Gender <span className="text-red-500">*</span>{aiTag('gender')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {genders.map((g) => (
@@ -509,7 +669,7 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
               {/* ── Color Selection ── */}
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-primary/80 mb-2 block">
-                  Color <span className="text-red-500">*</span>
+                  Color <span className="text-red-500">*</span>{aiTag('color')}
                 </label>
                 <select
                   value={form.color}
@@ -534,7 +694,7 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
               {/* ── Sleeve Length ── */}
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-primary/80 mb-2 block">
-                  Sleeve Length <span className="text-red-500">*</span>
+                  Sleeve Length <span className="text-red-500">*</span>{aiTag('sleeveLength')}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {sleeveLengths.map((sl) => (
@@ -560,7 +720,7 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
               {/* ── Pattern ── */}
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-primary/80 mb-2 block">
-                  Pattern <span className="text-red-500">*</span>
+                  Pattern <span className="text-red-500">*</span>{aiTag('pattern')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {patterns.map((pt) => (
@@ -586,7 +746,7 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
               {/* ── Occasion ── */}
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-primary/80 mb-2 block">
-                  Occasion <span className="text-red-500">*</span>
+                  Occasion <span className="text-red-500">*</span>{aiTag('occasion')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {occasions.map((oc) => (
@@ -612,7 +772,7 @@ export default function ListingForm({ params, mode }: ListingFormProps) {
               {/* ── Season ── */}
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-primary/80 mb-2 block">
-                  Season <span className="text-red-500">*</span>
+                  Season <span className="text-red-500">*</span>{aiTag('season')}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {seasons.map((sn) => (

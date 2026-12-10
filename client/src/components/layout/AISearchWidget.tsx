@@ -5,33 +5,34 @@ import { useLocation } from 'wouter';
 import { useToast } from '../../contexts/ToastContext';
 import { itemsApi } from '../../lib/api';
 
-// Fallback data for results if catalog is empty
-const mockResults = [
-  {
-    id: 1,
-    title: 'Vintage Denim Jacket',
-    owner: 'Sarah M.',
-    matchScore: 98,
-    image: 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&q=80&w=300&h=300',
-    features: ['Denim', 'Blue', 'Vintage', 'Medium'],
-  },
-  {
-    id: 2,
-    title: 'Classic Blue Jeans',
-    owner: 'Alex K.',
-    matchScore: 85,
-    image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&q=80&w=300&h=300',
-    features: ['Denim', 'Blue', 'Pants', 'Size 32'],
-  }
-];
+type SearchResultCard = {
+  id: number;
+  title: string;
+  owner: string;
+  matchScore: number;
+  image: string | null;
+  features: string[];
+};
+
+const MATCH_LABELS: Record<string, string> = {
+  category: 'Category',
+  similarCategory: 'Similar type',
+  color: 'Colour',
+  similarColor: 'Similar colour',
+  gender: 'Gender',
+  pattern: 'Pattern',
+  sleeveLength: 'Sleeve',
+  occasion: 'Occasion',
+};
 
 export default function AISearchWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [searchResults, setSearchResults] = useState<any[]>(mockResults);
+  const [searchResults, setSearchResults] = useState<SearchResultCard[]>([]);
   const [extractedTags, setExtractedTags] = useState<string[]>([]);
+  const [searchMessage, setSearchMessage] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -53,7 +54,7 @@ export default function AISearchWidget() {
     if (file) {
       const url = URL.createObjectURL(file);
       setUploadedImage(url);
-      executeVisualSearch(file);
+      void executeVisualSearch(file);
     }
   };
 
@@ -61,40 +62,48 @@ export default function AISearchWidget() {
     setIsAnalyzing(true);
     setShowResults(false);
     setExtractedTags([]);
+    setSearchResults([]);
+    setSearchMessage(null);
     try {
+      // web -> Node /search/visual -> AI Engine -> ranked catalogue items
       const res = await itemsApi.visualSearch(file);
-      const itemsList = res?.results || (Array.isArray(res) ? res : []);
-      
-      if (res?.query_attributes && typeof res.query_attributes === 'object') {
-        const tags: string[] = [];
-        Object.entries(res.query_attributes).forEach(([attrKey, attrObj]: [string, any]) => {
-          if (attrKey === 'extracted_attributes') return;
-          const val = typeof attrObj === 'string' ? attrObj : (attrObj?.value || null);
-          if (val && val !== 'null') {
-            const capitalKey = attrKey.charAt(0).toUpperCase() + attrKey.slice(1);
-            tags.push(`${capitalKey}: ${val}`);
-          }
-        });
-        setExtractedTags(tags);
+      const { analysis, results } = res;
+
+      if (!analysis.isClothing || analysis.status === 'rejected') {
+        setSearchMessage(
+          `${analysis.rejectedReason || 'This photo does not look like a clothing item.'} Try a clear photo of one garment.`
+        );
+        return;
       }
 
+      const tags = [
+        analysis.productType ? `Type: ${analysis.productType.replace(/_/g, ' ')}` : null,
+        analysis.categoryName ? `Category: ${analysis.categoryName}` : null,
+        analysis.color ? `Colour: ${analysis.color}` : null,
+        analysis.gender ? `Gender: ${analysis.gender}` : null,
+        analysis.pattern ? `Pattern: ${analysis.pattern}` : null,
+        analysis.sleeveLength ? `Sleeve: ${analysis.sleeveLength}` : null,
+      ].filter((t): t is string => Boolean(t));
+      setExtractedTags(tags);
 
-      if (Array.isArray(itemsList) && itemsList.length > 0) {
-        setSearchResults(itemsList.map((item: any) => ({
-          id: item.id || item.item_id,
-          title: item.title || item.name || 'Clothing Item',
-          owner: item.owner || item.User?.name || 'Community Seller',
-          matchScore: item.matchScore || Math.round((item.score || 0.85) * 100),
-          image: item.image || item.images?.[0]?.url || 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&q=80&w=300&h=300',
-          features: Array.isArray(item.features) ? item.features : ['Clothing'],
-          ...item
-        })));
-      } else {
-        setSearchResults(mockResults);
+      setSearchResults(
+        results.map((item) => ({
+          id: item.id,
+          title: item.title,
+          owner: item.owner?.name || 'Community Seller',
+          matchScore: item.matchScore,
+          image: (item.images?.find((img) => img.isPrimary) || item.images?.[0])?.url || null,
+          features: item.matched.map((m) => MATCH_LABELS[m] || m),
+        }))
+      );
+      if (results.length === 0) {
+        setSearchMessage('No similar items are listed yet. Try another photo or browse the catalogue.');
       }
     } catch (err) {
-      console.warn('[AISearchWidget] Visual search fallback activated:', err);
-      setSearchResults(mockResults);
+      setSearchMessage(
+        err instanceof Error ? `AI search failed: ${err.message}` : 'AI search is unavailable right now.'
+      );
+      toast('AI search failed. Please try again.', 'error');
     } finally {
       setIsAnalyzing(false);
       setShowResults(true);
@@ -109,6 +118,8 @@ export default function AISearchWidget() {
     setShowResults(false);
     setIsAnalyzing(false);
     setExtractedTags([]);
+    setSearchResults([]);
+    setSearchMessage(null);
   };
 
   const handleRequestSwap = (itemTitle: string, itemId?: number) => {
@@ -271,7 +282,7 @@ export default function AISearchWidget() {
                       <div className="bg-emerald-50/80 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center gap-2 text-xs text-emerald-900 font-medium">
                         <Sparkles size={16} className="text-emerald-600 shrink-0" />
                         <div className="flex flex-wrap gap-1.5 items-center">
-                          <span className="font-bold text-[11px] uppercase tracking-wider text-emerald-800">Extracted AI Query:</span>
+                          <span className="font-bold text-[11px] uppercase tracking-wider text-emerald-800">AI detected:</span>
                           {extractedTags.map((tag) => (
                             <span key={tag} className="bg-white px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-300 text-emerald-900">
                               {tag}
@@ -292,7 +303,19 @@ export default function AISearchWidget() {
                           <h3 className="text-[11px] font-black tracking-[0.2em] text-primary/70 uppercase">
                             Matches Found ({searchResults.length})
                           </h3>
+                          <button
+                            onClick={resetSearch}
+                            className="text-[10px] font-bold uppercase tracking-wider text-primary/60 hover:text-accent"
+                          >
+                            New search
+                          </button>
                         </div>
+
+                        {searchMessage && (
+                          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 font-medium">
+                            {searchMessage}
+                          </div>
+                        )}
                         
                         <div className="space-y-3">
                           {searchResults.map((result, i) => (
@@ -305,9 +328,15 @@ export default function AISearchWidget() {
                               className="bg-white rounded-2xl p-3 flex gap-4 shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/20 transition-all duration-300 group cursor-pointer"
                             >
                               <div className="w-[88px] h-[88px] rounded-xl overflow-hidden shrink-0 relative">
-                                <img src={result.image} alt={result.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" />
+                                {result.image ? (
+                                  <img src={result.image} alt={result.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" />
+                                ) : (
+                                  <div className="w-full h-full bg-muted flex items-center justify-center text-primary/30">
+                                    <Camera size={22} />
+                                  </div>
+                                )}
                                 <div className="absolute top-1.5 left-1.5 bg-white/95 backdrop-blur-md px-2 py-0.5 rounded-full text-[9px] font-black text-primary shadow-sm border border-border/40">
-                                  {result.matchScore}% FIT
+                                  {result.matchScore}% MATCH
                                 </div>
                               </div>
                               <div className="flex-1 flex flex-col justify-between py-1">
@@ -317,7 +346,7 @@ export default function AISearchWidget() {
                                 </div>
                                 
                                 <div className="flex flex-wrap gap-1.5 mt-2">
-                                  {result.features.slice(0, 3).map((f: string) => (
+                                  {result.features.slice(0, 3).map((f) => (
                                     <span key={f} className="text-[9px] px-2 py-[2px] bg-muted/60 border border-border/40 rounded uppercase tracking-wider text-primary/70 font-bold">{f}</span>
                                   ))}
                                 </div>
