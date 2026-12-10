@@ -1,0 +1,160 @@
+{
+  "department": {
+    "supported": [
+      "kids",
+      "men",
+      "women"
+    ],
+    "excluded": []
+  },
+  "gender": {
+    "supported": [
+      "men",
+      "women"
+    ],
+    "excluded": []
+  },
+  "color": {
+    "supported": [
+      "beige",
+      "black",
+      "blue",
+      "brown",
+      "green",
+      "grey",
+      "maroon",
+      "navy",
+      "orange",
+      "pink",
+      "purple",
+      "red",
+      "teal",
+      "white",
+      "yellow"
+    ],
+    "excluded": [
+      {
+        "value": "olive",
+        "train": 13,
+        "val": 0
+      },
+      {
+        "value": "multicolor",
+        "train": 4,
+        "val": 0
+      },
+      {
+        "value": "gold",
+        "train": 0,
+        "val": 1
+      }
+    ]
+  },
+  "pattern": {
+    "supported": [
+      "checked",
+      "embroidered",
+      "floral",
+      "printed",
+      "solid",
+      "striped"
+    ],
+    "excluded": [
+      {
+        "value": "polka",
+        "train": 23,
+        "val": 0
+      }
+    ]
+  },
+  "style": {
+    "supported": [
+      "bridal",
+      "casual",
+      "festive",
+      "formal"
+    ],
+    "excluded": [
+      {
+        "value": "vintage",
+        "train": 8,
+        "val": 0
+      },
+      {
+        "value": "streetwear",
+        "train": 1,
+        "val": 0
+      }
+    ]
+  },
+  "fit": {
+    "supported": [
+      "a_line",
+      "oversized",
+      "slim_fit"
+    ],
+    "excluded": [
+      {
+        "value": "regular_fit",
+        "train": 373,
+        "val": 0
+      }
+    ]
+  },
+  "occasion": {
+    "supported": [
+      "party",
+      "sportswear",
+      "wedding",
+      "workwear"
+    ],
+    "excluded": [
+      {
+        "value": "lounge",
+        "train": 117,
+        "val": 0
+      }
+    ]
+  },
+  "sleeve_type": {
+    "supported": [
+      "full_sleeve",
+      "half_sleeve",
+      "sleeveless",
+      "three_quarter_sleeve"
+    ],
+    "excluded": []
+  },
+  "neckline": {
+    "supported": [
+      "boat_neck",
+      "collar",
+      "round_neck",
+      "square_neck",
+      "sweetheart",
+      "turtleneck",
+      "v_neck"
+    ],
+    "excluded": []
+  },
+  "length": {
+    "supported": [
+      "maxi",
+      "mini"
+    ],
+    "excluded": [
+      {
+        "value": "midi",
+        "train": 80,
+        "val": 0
+      }
+    ]
+  },
+  "piece_count": {
+    "supported": [
+      "2",
+      "3"
+    ],
+    "excluded": []
+  }
+}

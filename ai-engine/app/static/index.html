@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReWearX AI Engine — Test Console</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #232d45;
+      --text: #e6edf7;
+      --muted: #93a3bd;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.4rem; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--amber);
+    }
+    .dot.ok { background: var(--green); }
+    .dot.err { background: var(--red); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.08);
+    }
+    .dropzone input { display: none; }
+    .preview-wrap {
+      margin-top: 16px;
+      display: none;
+      text-align: center;
+    }
+    .preview-wrap img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: #080b12;
+    }
+    .field { margin-top: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d1322;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    button.primary {
+      width: 100%;
+      margin-top: 16px;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .error-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .empty-state {
+      color: var(--muted);
+      text-align: center;
+      padding: 60px 20px;
+    }
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 600px) {
+      .summary-row { grid-template-columns: 1fr; }
+    }
+    .stat {
+      background: #0d1322;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat .k { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat .v { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+
+    h3 { font-size: 0.95rem; margin: 18px 0 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .top3-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+    .bar-bg {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: #0d1322;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .badge.confident { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .badge.uncertain { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .badge.na { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
+    details { margin-top: 18px; }
+    summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; }
+    pre {
+      background: #080b12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>ReWearX AI Engine — Test Console</h1>
+        <div class="subtitle">Upload a clothing image to test <code>POST /v1/predict</code></div>
+      </div>
+      <div class="pill">
+        <span class="dot" id="healthDot"></span>
+        <span id="healthText">Checking server...</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" />
+          <div style="font-weight: 600; margin-bottom: 4px;">Click or drop clothing image</div>
+          <div style="font-size: 0.82rem; color: var(--muted);">JPG, PNG, or WEBP (max 15 MB)</div>
+        </label>
+
+        <div class="preview-wrap" id="previewWrap">
+          <img id="previewImg" alt="Selected clothing preview" />
+          <div id="fileName" style="font-size: 0.82rem; color: var(--muted); margin-top: 6px;"></div>
+        </div>
+
+        <div class="field">
+          <label for="apiKeyInput">API Key (optional, only if <code>AI_API_KEY</code> is set)</label>
+          <input type="password" id="apiKeyInput" placeholder="Leave empty if not configured" />
+        </div>
+
+        <button class="primary" id="predictBtn" disabled>Analyze Image</button>
+        <div class="error-box" id="errorBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="empty-state" id="emptyState">
+          Select an image on the left and click <strong>Analyze Image</strong> to see predictions.
+        </div>
+
+        <div id="resultPanel" style="display: none;">
+          <div id="alertBanner" class="error-box" style="margin-top:0; margin-bottom:14px;"></div>
+
+          <div class="summary-row">
+            <div class="stat">
+              <div class="k">Product Type</div>
+              <div class="v" id="resType">-</div>
+            </div>
+            <div class="stat">
+              <div class="k">Category</div>
+              <div class="v" id="resCategory">-</div>
+            </div>
+            <div class="stat">
+              <div class="k">Confidence / Latency</div>
+              <div class="v" id="resConf">-</div>
+            </div>
+          </div>
+
+          <div id="visualBox" style="display:none; background:#0d1322; border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:16px;">
+            <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">AI Visual Breakdown</div>
+            <div id="visSummary" style="font-weight:600; margin:6px 0 10px; color:#e2e8f0;"></div>
+            <div id="visChips" style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.84rem;"></div>
+          </div>
+
+          <h3>Top 3 Predictions</h3>
+          <div id="top3List"></div>
+
+          <h3>Predicted Attributes</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Value</th>
+                <th>Confidence</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="attrBody"></tbody>
+          </table>
+
+          <details>
+            <summary>Raw JSON Response</summary>
+            <pre id="rawJson"></pre>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const healthDot = document.getElementById('healthDot');
+    const healthText = document.getElementById('healthText');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const previewWrap = document.getElementById('previewWrap');
+    const previewImg = document.getElementById('previewImg');
+    const fileName = document.getElementById('fileName');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const predictBtn = document.getElementById('predictBtn');
+    const errorBox = document.getElementById('errorBox');
+    const emptyState = document.getElementById('emptyState');
+    const resultPanel = document.getElementById('resultPanel');
+
+    let selectedFile = null;
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/v1/health');
+        const data = await res.json();
+        if (res.ok && data.status === 'ok') {
+          healthDot.className = 'dot ok';
+          healthText.textContent = `${data.model_version} (${data.device}, ${data.supported_types_count} types)`;
+        } else {
+          healthDot.className = 'dot err';
+          healthText.textContent = 'Service unhealthy';
+        }
+      } catch {
+        healthDot.className = 'dot err';
+        healthText.textContent = 'Server unreachable';
+      }
+    }
+
+    function setFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      previewImg.src = URL.createObjectURL(file);
+      previewWrap.style.display = 'block';
+      fileName.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      predictBtn.disabled = false;
+      errorBox.style.display = 'none';
+    }
+
+    fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+    });
+
+    predictBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      predictBtn.disabled = true;
+      predictBtn.textContent = 'Analyzing...';
+      errorBox.style.display = 'none';
+
+      try {
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+
+        const headers = {};
+        const key = apiKeyInput.value.trim();
+        if (key) headers['X-API-Key'] = key;
+
+        const res = await fetch('/v1/predict', { method: 'POST', headers, body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || data.error || `HTTP ${res.status}`);
+        }
+        renderResult(data);
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = 'block';
+      } finally {
+        predictBtn.disabled = false;
+        predictBtn.textContent = 'Analyze Image';
+      }
+    });
+
+    function renderResult(data) {
+      emptyState.style.display = 'none';
+      resultPanel.style.display = 'block';
+
+      const alertBanner = document.getElementById('alertBanner');
+      if (data.status === 'rejected') {
+        const obj = data.detection?.detected_object ? ` (detected: ${data.detection.detected_object})` : '';
+        alertBanner.textContent = `Not a clothing image${obj}. Please upload a valid garment photo.`;
+        alertBanner.style.display = 'block';
+      } else if (data.status === 'needs_review') {
+        alertBanner.textContent = `Image quality or detection needs review (${data.detection?.quality || 'low'}).`;
+        alertBanner.style.display = 'block';
+      } else {
+        alertBanner.style.display = 'none';
+      }
+
+      document.getElementById('resType').textContent = data.status === 'rejected' ? 'not_clothing' : (data.product_type || '-');
+      document.getElementById('resCategory').textContent = data.canonical_category || (data.status === 'rejected' ? 'rejected' : 'uncertain');
+      document.getElementById('resConf').textContent =
+        `${((data.confidence || 0) * 100).toFixed(1)}% (${data.latency_ms} ms)`;
+
+      const visualBox = document.getElementById('visualBox');
+      if (data.visual_analysis) {
+        const va = data.visual_analysis;
+        visualBox.style.display = 'block';
+        document.getElementById('visSummary').textContent = va.garment_summary || '';
+        const chips = [];
+        if (va.subtype) chips.push(`Subtype: ${va.subtype.value} (${(va.subtype.confidence * 100).toFixed(0)}%)`);
+        if (va.material) chips.push(`Material: ${va.material.value} (${(va.material.confidence * 100).toFixed(0)}%)`);
+        if (va.color_detected) chips.push(`Color: ${va.color_detected}`);
+        if (va.closure) chips.push(`Closure: ${va.closure.value}`);
+        if (va.collar_or_neckline?.applicable) chips.push(`Collar: ${va.collar_or_neckline.value}`);
+        if (va.style_vibes?.length) chips.push(`Vibe: ${va.style_vibes.map(s => s.style).join(', ')}`);
+        (va.detected_details || []).forEach(d => chips.push(`+${d.detail}`));
+        const chipsEl = document.getElementById('visChips');
+        chipsEl.innerHTML = '';
+        chips.forEach((txt) => {
+          const span = document.createElement('span');
+          span.className = 'pill';
+          span.style.padding = '4px 10px';
+          span.textContent = txt;
+          chipsEl.appendChild(span);
+        });
+      } else {
+        visualBox.style.display = 'none';
+      }
+
+      const top3List = document.getElementById('top3List');
+      top3List.innerHTML = '';
+      (data.top3 || []).forEach((item) => {
+        const pct = (item.confidence * 100).toFixed(1);
+        const row = document.createElement('div');
+        row.className = 'top3-item';
+        row.innerHTML = `
+          <span style="min-width: 150px;"><strong>${item.product_type}</strong></span>
+          <div class="bar-bg"><div class="bar-fill" style="width: ${pct}%"></div></div>
+          <span style="min-width: 52px; text-align: right;">${pct}%</span>
+        `;
+        top3List.appendChild(row);
+      });
+
+      const attrBody = document.getElementById('attrBody');
+      attrBody.innerHTML = '';
+      Object.entries(data.attributes || {}).forEach(([name, info]) => {
+        const tr = document.createElement('tr');
+        let extra = '';
+        if (name === 'color') {
+          const hints = [];
+          if (data.visual_analysis?.color_detected) hints.push(`visual: ${data.visual_analysis.color_detected}`);
+          if (info.pixel_colors && info.pixel_colors.length) hints.push(`pixels: ${info.pixel_colors.join(', ')}`);
+          if (hints.length) extra = ` <span style="color:var(--muted); font-size:0.8em;">(${hints.join(' | ')})</span>`;
+        }
+        const badgeClass =
+          info.recommended_status === 'confident' ? 'confident'
+          : info.recommended_status === 'not_applicable' ? 'na'
+          : 'uncertain';
+        const displayVal = info.recommended_status === 'not_applicable' ? 'N/A' : info.value;
+        tr.innerHTML = `
+          <td><strong>${name}</strong></td>
+          <td>${displayVal}${extra}</td>
+          <td>${info.recommended_status === 'not_applicable' ? '—' : ((info.confidence || 0) * 100).toFixed(1) + '%'}</td>
+          <td><span class="badge ${badgeClass}">${info.recommended_status}</span></td>
+        `;
+        attrBody.appendChild(tr);
+      });
+
+      document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+    }
+
+    checkHealth();
+  </script>
+</body>
+</html>

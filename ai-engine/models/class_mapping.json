@@ -1,0 +1,56 @@
+{
+  "included_classes": {
+    "0": "abaya",
+    "1": "anarkali",
+    "2": "blazer",
+    "3": "blouse",
+    "4": "cardigan",
+    "5": "casual_shirt",
+    "6": "co_ord_set",
+    "7": "coat",
+    "8": "dupatta",
+    "9": "formal_pants",
+    "10": "formal_shirt",
+    "11": "hoodie",
+    "12": "jacket",
+    "13": "jeans",
+    "14": "joggers",
+    "15": "kurta",
+    "16": "kurti",
+    "17": "leggings",
+    "18": "lehenga",
+    "19": "lehenga_choli",
+    "20": "midi_dress",
+    "21": "mini_dress",
+    "22": "other_traditional",
+    "23": "polo_shirt",
+    "24": "saree",
+    "25": "shalwar_kameez",
+    "26": "shorts",
+    "27": "skirt",
+    "28": "sweater",
+    "29": "sweatshirt",
+    "30": "t_shirt",
+    "31": "traditional_waistcoat",
+    "32": "trousers",
+    "33": "tunic",
+    "34": "wedding_dress"
+  },
+  "excluded_classes": [
+    {
+      "product_type": "vest",
+      "total_images": 17,
+      "reason": "Below minimum support (20)"
+    },
+    {
+      "product_type": "windbreaker",
+      "total_images": 1,
+      "reason": "Below minimum support (20)"
+    },
+    {
+      "product_type": "waistcoat",
+      "total_images": 16,
+      "reason": "Below minimum support (20)"
+    }
+  ]
+}

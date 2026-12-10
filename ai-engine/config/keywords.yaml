@@ -1,0 +1,95 @@
+bridal_words: [bridal, dulhan, barat, wedding, nikkah, nikah]
+style_words:
+  formal: [formal]
+  festive: [festive, eid, festival, mehndi]
+  casual: [casual]
+  vintage: [vintage]
+  streetwear: [streetwear]
+occasion_words:
+  party: [party, cocktail, evening]
+  workwear: [workwear, office]
+  sportswear: [sportswear, activewear]
+  lounge: [loungewear, nightwear]
+pattern_words:
+  embroidered: [embroidered, embroidery, zari, zardozi]
+  printed: [printed, print]
+  striped: [striped, stripe, stripes]
+  checked: [checked, check, plaid, gingham]
+  floral: [floral, flowers]
+  polka: [polka]
+  solid: [solid, plain]
+sleeve_words:
+  full_sleeve: [full sleeve, full sleeves, long sleeve, long sleeves]
+  half_sleeve: [half sleeve, half sleeves, short sleeve, short sleeves]
+  three_quarter_sleeve: [three quarter sleeve, three quarter sleeves, 3 4 sleeve, 3 4 sleeves]
+  sleeveless: [sleeveless, spaghetti strap, strapless]
+neckline_words:
+  v_neck: [v neck, v-neck]
+  round_neck: [round neck, crew neck, crewneck]
+  collar: [collar, collared, shirt collar, mandarin collar, ban collar]
+  boat_neck: [boat neck]
+  sweetheart: [sweetheart]
+  square_neck: [square neck]
+  turtleneck: [turtleneck, high neck, mock neck]
+fit_words:
+  slim_fit: [slim fit, tailored fit, fitted]
+  regular_fit: [regular fit, classic fit, standard fit]
+  oversized: [oversized, relaxed fit, baggy, loose fit]
+  a_line: [a line, a-line, flared]
+length_words:
+  mini: [mini, short length, cropped]
+  midi: [midi, knee length, calf length]
+  maxi: [maxi, ankle length, floor length, full length, long length]
+department_words:
+  men: [men, mens, man, gents]
+  women: [women, womens, woman, ladies]
+  kids: [kids, boys, girls, children, baby]
+  unisex: [unisex]
+out_of_scope_words: [shoe, shoes, sandal, sandals, heels, slipper, bag, handbag, handbags, wallet, perfume, fragrance, jewelry, jewellery, necklace, earring, bangle, watch, bedsheet, cushion, curtain, towel, mug]
+title_blocked_types: [two_piece_suit, three_piece_suit, waistcoat]
+compatible_pairs: [[kurta, kurti], [lehenga, lehenga_choli], [shalwar_kameez, kurta]]
+generic_terms:
+  shirt: casual_shirt
+  pants: casual_pants
+  dress: casual_dress
+  top: other_tops
+color_aliases:
+  mustard: yellow
+  lemon: yellow
+  mint: green
+  mehndi: green
+  ivory: white
+  offwhite: white
+  cream: beige
+  khaki: beige
+  charcoal: grey
+  navy blue: navy
+  sky blue: blue
+  wine: maroon
+  burgundy: maroon
+  peach: pink
+  fuchsia: pink
+  rust: orange
+  lilac: purple
+  camel: brown
+  tan: brown
+  coffee: brown
+palette_rgb:
+  black: [20, 20, 20]
+  white: [245, 245, 245]
+  grey: [128, 128, 128]
+  beige: [222, 205, 175]
+  brown: [110, 70, 40]
+  red: [200, 30, 40]
+  maroon: [110, 20, 40]
+  pink: [240, 150, 180]
+  orange: [240, 130, 40]
+  yellow: [240, 210, 60]
+  green: [40, 150, 70]
+  olive: [110, 120, 50]
+  teal: [20, 130, 130]
+  blue: [40, 90, 200]
+  navy: [20, 30, 90]
+  purple: [120, 50, 150]
+  gold: [210, 170, 60]
+  silver: [190, 190, 195]
