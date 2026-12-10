@@ -192,21 +192,45 @@ const verifyOtp = async (email, otp, meta = {}) => {
   }
 
   const created = await sequelize.transaction(async (t) => {
-    const user = await User.create(
-      {
-        name: pending.name,
-        email: pending.email,
-        password: pending.hashedPassword,
-        gender: pending.gender,
-        phone: pending.phone,
-        dateOfBirth: pending.dateOfBirth,
-        isVerified: true,
-        lastLoginAt: new Date(),
-      },
-      { transaction: t }
-    );
+    const fields = {
+      name: pending.name,
+      email: pending.email,
+      password: pending.hashedPassword,
+      gender: pending.gender,
+      phone: pending.phone,
+      dateOfBirth: pending.dateOfBirth,
+      isVerified: true,
+      lastLoginAt: new Date(),
+    };
 
-    await UserPreferences.create({ userId: user.id }, { transaction: t });
+    // An older account with this email that was never verified (e.g. from the
+    // legacy link-based sign-up) would make User.create fail on the unique email.
+    // The person who just proved ownership of the email takes that account over.
+    const unverified = await User.findOne({
+      where: { email: pending.email, isVerified: false },
+      transaction: t,
+    });
+
+    let user;
+    if (unverified) {
+      await unverified.update(
+        {
+          ...fields,
+          verificationToken: null,
+          verificationExpires: null,
+          otpCode: null,
+          otpExpires: null,
+          resetToken: null,
+          resetExpires: null,
+        },
+        { transaction: t }
+      );
+      user = unverified;
+    } else {
+      user = await User.create(fields, { transaction: t });
+    }
+
+    await UserPreferences.findOrCreate({ where: { userId: user.id }, transaction: t });
     await pending.destroy({ transaction: t });
     return user;
   });

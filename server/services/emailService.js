@@ -74,8 +74,14 @@ const sendEmail = async (to, subject, html, text = null) => {
 const sendVerificationEmail = (to, name, verifyUrl) =>
   sendEmail(to, 'Verify your ReWearX account', templates.verifyEmail(name, verifyUrl));
 
-const sendOtpEmail = (to, name, otp) =>
-  sendEmail(to, 'Your ReWearX verification code', templates.otpVerification(name, otp));
+const sendOtpEmail = (to, name, otp) => {
+  // Local development without an email account: show the code in the server log
+  // so sign-up can still be completed. Never happens in production.
+  if (!env.isProduction && !getTransporter()) {
+    logger.info(`[DEV EMAIL] Verification code for ${to}: ${otp}`);
+  }
+  return sendEmail(to, 'Your ReWearX verification code', templates.otpVerification(name, otp));
+};
 
 const sendPasswordResetEmail = (to, name, resetUrl) =>
   sendEmail(to, 'Reset your ReWearX password', templates.passwordReset(name, resetUrl));

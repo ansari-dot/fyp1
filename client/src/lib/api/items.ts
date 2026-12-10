@@ -34,7 +34,60 @@ export interface CreateItemPayload {
   brand?: string;
 }
 
+/** Response of POST /items/analyze (server/services/aiEngineService.js). */
+export interface AIAnalysisResult {
+  status?: string;
+  isClothing: boolean;
+  rejectedReason?: string | null;
+  confidence?: number;
+  productType?: string;
+  canonicalCategory?: string;
+  categoryId?: string | number | null;
+  categoryName?: string | null;
+  suggestedTitle?: string;
+  suggestedDescription?: string;
+  gender?: string;
+  color?: string;
+  sleeveLength?: string;
+  pattern?: string;
+  occasion?: string;
+  season?: string;
+  department?: string;
+  style?: string;
+  fit?: string;
+  neckline?: string;
+  length?: string;
+  pieceCount?: string;
+  tags?: string[];
+  top3?: Array<{ product_type?: string; canonical_category?: string; confidence?: number }>;
+  latencyMs?: number;
+  modelVersion?: string | null;
+  note?: string | null;
+}
+
+/** Response of POST /search/visual (server/services/visualSearchService.js). */
+export interface VisualSearchResponse {
+  analysis: AIAnalysisResult;
+  query: {
+    exactCategoryIds: number[];
+    relatedCategoryIds: number[];
+    categoryName: string | null;
+    color: string | null;
+    gender: string | null;
+    pattern: string | null;
+    sleeveLength: string | null;
+    occasion: string | null;
+  } | null;
+  results: Array<ApiItem & { matchScore: number; matched: string[] }>;
+}
+
 export const itemsApi = {
+  analyze: (file: File) => {
+    const fd = new FormData();
+    fd.append('image', file);
+    return http.upload<AIAnalysisResult>('/items/analyze', fd);
+  },
+
   list: (filters: ItemFilters = {}) => paginated<ApiItem>('/items', filters as Record<string, unknown>),
   search: (filters: ItemFilters = {}) => paginated<ApiItem>('/search', filters as Record<string, unknown>),
   nlpSearch: (query: string, page = 1, limit = 20) =>
@@ -69,16 +122,12 @@ export const itemsApi = {
   setPrimary: (itemId: string | number, imgId: string | number) =>
     request<ApiItem>(`/items/${itemId}/images/${imgId}/primary`, { method: 'PUT' }),
 
-  visualSearch: (file: File, categoryId?: number | string) => {
+  /** Photo search: Node asks the AI Engine what the photo shows, then ranks catalogue items. */
+  visualSearch: (file: File, limit = 12) => {
     const fd = new FormData();
     fd.append('image', file);
-    if (categoryId) fd.append('category_id', String(categoryId));
-    return http.upload<{
-      success: boolean;
-      request_id: string;
-      query_attributes: Record<string, any>;
-      results: Array<any>;
-    }>('/search/visual', fd);
+    fd.append('limit', String(limit));
+    return http.upload<VisualSearchResponse>('/search/visual', fd);
   },
 };
 
