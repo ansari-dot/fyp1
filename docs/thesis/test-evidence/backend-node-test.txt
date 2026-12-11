@@ -1,0 +1,133 @@
+# Command: node --test --test-reporter=spec tests/*.test.js (in server/)
+# Date: 2026-12-11 18:17:38 +0500
+# Node v22.19.0, Python 3.13.5
+
+✔ env validation rejects placeholder secrets in production mode (155.264ms)
+18:17:49 [warn]: Authentication required.
+✔ authenticate rejects ?token= query string parameter (95.363ms)
+18:17:50 [warn]: Refresh token reuse detected for user 1, family 266eed4a-a128-4066-a588-ce13f69446ed
+18:17:50 [warn]: Refresh token reuse detected for user 1, family 266eed4a-a128-4066-a588-ce13f69446ed
+18:17:50 [warn]: Session revoked or expired.
+18:17:50 [warn]: Validation failed
+✔ OTP registration persistence, brute-force attempt limit, cooldown, session rotation & reuse detection (544.7295ms)
+✔ Google exchange codes are strictly single-use (3.4197ms)
+✔ Upload magic-byte detection, HTML escaping, audit redaction & errorHandler redaction (1.9677ms)
+18:17:49 [warn]: Authentication required.
+18:17:49 [warn]: Authentication required to modify a registered user device.
+18:17:49 [warn]: This device token is bound to another user account.
+18:17:49 [warn]: You do not have permission to unlink this device.
+✔ Device register and logout enforce authentication and ownership (457.1074ms)
+18:17:50 [info]: Cloudinary configured.
+POST /api/v1/users/me/onboarding 200 132.632 ms - 900
+PUT /api/v1/users/me 200 47.198 ms - 1170
+PUT /api/v1/users/me/preferences 200 28.532 ms - 324
+GET /api/v1/items/nearby?lat=33.6844&lng=73.0479&radius=10&limit=20 200 31.883 ms - 2081
+GET /api/v1/items/nearby?lat=33.6844&lng=73.0479&radius=50&limit=20 200 18.686 ms - 3026
+GET /api/v1/items/nearby?lat=31.5204&lng=74.3587&radius=20&limit=20 200 16.232 ms - 1097
+GET /api/v1/items/nearby?lat=30.1798&lng=66.9750&radius=5&limit=20 200 11.613 ms - 167
+GET /api/v1/items?lat=33.6844&lng=73.0479&maxDistanceKm=50&sortBy=nearest&page=1&limit=2 200 19.739 ms - 2072
+GET /api/v1/items?lat=33.6844&lng=73.0479&maxDistanceKm=50&sortBy=nearest&page=2&limit=2 200 20.345 ms - 1102
+GET /api/v1/search?q=Geo&lat=33.6844&lng=73.0479&maxDistanceKm=10&sortBy=nearest 200 19.153 ms - 2075
+GET /api/v1/items/nearby?lat=999&lng=73.0479&radius=10 422 6.013 ms - 135
+ALL 8 BACKEND GEOLOCATION INTEGRATION CHECKS PASSED
+✔ tests\nearbyLocation.test.js (13753.5282ms)
+18:17:50 [info]: Cloudinary configured.
+Phase 2 migration applied cleanly.
+18:17:53 [warn]: [NLP] Failed to store embedding for item 73: 
+18:17:53 [warn]: [NLP] Failed to store embedding for item 74: 
+18:17:53 [warn]: You do not own this item.
+18:17:53 [warn]: [NLP] Failed to store embedding for item 75: 
+18:17:53 [warn]: You cannot create a swap request with this user.
+18:17:53 [warn]: A pending/accepted swap already exists for these items.
+18:17:53 [info]: [PushService] No active devices for user 79
+18:17:53 [warn]: Only the receiver can accept this swap.
+18:17:53 [info]: [PushService] No active devices for user 76
+18:17:53 [warn]: You are not a participant in this conversation.
+18:17:53 [info]: [PushService] No active devices for user 79
+18:17:53 [info]: [PushService] No active devices for user 79
+18:17:53 [info]: [PushService] No active devices for user 76
+18:17:53 [info]: [PushService] No active devices for user 79
+18:17:54 [info]: [PushService] No active devices for user 79
+18:17:54 [info]: [PushService] No active devices for user 79
+18:17:54 [warn]: Cannot modify another user's notification.
+18:17:54 [warn]: Incorrect password.
+18:17:54 [warn]: Session revoked or expired.
+✔ Phase 2 end-to-end backend APIs, DB schema, ownership, geolocation, concurrency & blocking (Real MySQL) (2989.2777ms)
+18:17:50 [info]: Cloudinary configured.
+18:17:52 [info]: MySQL connection established successfully.
+18:17:52 [info]: Runtime DDL skipped (expecting versioned SQL migrations 001-003).
+Phase 3 migration applied cleanly.
+Phase 3 migration applied cleanly.
+POST /api/v1/users/me/onboarding 200 129.035 ms - 933
+GET /api/v1/auth/me 200 11.719 ms - 586
+GET /api/v1/users/me 200 40.336 ms - 1235
+POST /api/v1/notifications/devices/register 200 37.433 ms - 197
+POST /api/v1/notifications/devices/register 200 21.498 ms - 201
+POST /api/v1/notifications/devices/register 200 22.109 ms - 197
+GET /api/v1/notifications/devices 200 7.625 ms - 493
+18:17:53 [info]: [PushService] Duplicate delivery skipped for notification 87.
+18:17:53 [info]: [PushReceiptWorker] Checking receipts for 2 pending push deliveries.
+18:17:53 [warn]: [PushReceiptWorker] Deactivating permanently unregistered token from receipt: ExponentPushToken[p3_a1_ref_bfbedbb6]
+POST /api/v1/notifications/devices/logout 200 17.788 ms - 102
+18:17:54 [warn]: Email transporter not configured – missing EMAIL_USER or EMAIL_PASSWORD. Emails will be logged to console.
+18:17:54 [info]: [DEV EMAIL] To: p3_bob_bfbedbb6@example.com | Subject: New Swap Request on ReWearX
+18:17:54 [warn]: Email transporter not configured – missing EMAIL_USER or EMAIL_PASSWORD. Emails will be logged to console.
+18:17:54 [info]: [DEV EMAIL] To: p3_bob_bfbedbb6@example.com | Subject: New Swap Request from Alice_bfbedbb6 on ReWearX
+18:17:54 [info]: [PushService] No active devices for user 81
+POST /api/v1/swaps 201 71.475 ms - 1582
+18:17:54 [warn]: Disputes can only be opened on accepted or completed swaps.
+POST /api/v1/disputes 400 22.611 ms - 89
+18:17:54 [warn]: Email transporter not configured – missing EMAIL_USER or EMAIL_PASSWORD. Emails will be logged to console.
+18:17:54 [info]: [DEV EMAIL] To: p3_alice_bfbedbb6@example.com | Subject: Your swap was accepted!
+18:17:54 [warn]: Email transporter not configured – missing EMAIL_USER or EMAIL_PASSWORD. Emails will be logged to console.
+18:17:54 [info]: [DEV EMAIL] To: p3_alice_bfbedbb6@example.com | Subject: Swap Request Accepted! Bob_bfbedbb6 accepted your swap request
+18:17:54 [info]: [PushService] No active devices for user 78
+PUT /api/v1/swaps/15/status 200 103.580 ms - 1707
+18:17:54 [warn]: Email transporter not configured – missing EMAIL_USER or EMAIL_PASSWORD. Emails will be logged to console.
+18:17:54 [info]: [DEV EMAIL] To: p3_bob_bfbedbb6@example.com | Subject: Dispute Raised on Swap
+18:17:54 [info]: [PushService] No active devices for user 81
+POST /api/v1/disputes 201 78.342 ms - 1905
+18:17:54 [warn]: Access denied.
+GET /api/v1/disputes/12 403 14.402 ms - 44
+18:17:54 [warn]: Insufficient permissions.
+PUT /api/v1/disputes/admin/12/resolve 403 6.125 ms - 55
+18:17:54 [warn]: Email transporter not configured – missing EMAIL_USER or EMAIL_PASSWORD. Emails will be logged to console.
+18:17:54 [info]: [DEV EMAIL] To: p3_alice_bfbedbb6@example.com | Subject: Dispute Resolution Finalized
+18:17:54 [info]: [PushService] No active devices for user 78
+18:17:54 [warn]: Email transporter not configured – missing EMAIL_USER or EMAIL_PASSWORD. Emails will be logged to console.
+18:17:54 [info]: [DEV EMAIL] To: p3_bob_bfbedbb6@example.com | Subject: Dispute Resolution Finalized
+18:17:54 [info]: [PushService] No active devices for user 81
+PUT /api/v1/disputes/admin/12/resolve 200 60.398 ms - 2108
+18:17:54 [warn]: Cannot upload evidence to a resolved dispute.
+POST /api/v1/disputes/12/evidence 400 9.970 ms - 75
+18:17:54 [info]: Socket connected: q5vUCyE4rlFKwT7-AAAB (user 78)
+POST /api/v1/users/81/block 201 31.421 ms - 70
+18:17:54 [info]: Socket connected: 3WdfcmvRdPaptBMsAAAD (user 81)
+GET /api/v1/conversations 200 27.513 ms - 168
+18:17:54 [debug]: Socket disconnected: q5vUCyE4rlFKwT7-AAAB (user 78) reason=client namespace disconnect
+18:17:54 [debug]: Socket disconnected: 3WdfcmvRdPaptBMsAAAD (user 81) reason=client namespace disconnect
+✔ Phase 3 end-to-end: Migration 003, Onboarding, Public Profiles, Disputes, Multi-Device Push & Socket.IO (Real MySQL + Mocked Expo HTTP) (2579.4043ms)
+18:17:50 [warn]: CORS blocked origin: https://attacker-clone.vercel.app
+✔ CORS blocks arbitrary *.vercel.app origins (4.7234ms)
+18:17:50 [info]: Socket connected: 4UQrtd-xYG3JwZ0wAAAF (user 3)
+18:17:50 [info]: Socket connected: 4hVu_8EUorPooe4vAAAH (user 2)
+18:17:50 [info]: Socket connected: _b2DA7jG26etRZ41AAAJ (user 1)
+18:17:50 [debug]: Socket disconnected: 4UQrtd-xYG3JwZ0wAAAF (user 3) reason=server shutting down
+18:17:50 [debug]: Socket disconnected: 4hVu_8EUorPooe4vAAAH (user 2) reason=server shutting down
+18:17:50 [debug]: Socket disconnected: _b2DA7jG26etRZ41AAAJ (user 1) reason=server shutting down
+✔ Socket.IO enforces active account/session, room membership for typing, no email leak, and partner-scoped presence (644.0625ms)
+18:17:50 [info]: Cloudinary configured.
+✔ UT-01 score: item matching every attribute scores 100 (1.7627ms)
+✔ UT-02 score: item matching nothing scores 0 (0.2451ms)
+✔ UT-03 score: related category earns partial credit, below an exact match (0.5238ms)
+✔ UT-04 score: unisex item matches any requested gender (0.2559ms)
+✔ UT-05 search: a photo rejected by the AI returns no results and skips the catalogue (0.7952ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20095.9756
+# exit code: 0

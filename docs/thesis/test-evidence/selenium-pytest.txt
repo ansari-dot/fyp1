@@ -1,0 +1,32 @@
+# Command: python -m pytest -v -rA (in selenium-tests/, HEADLESS=1, Chrome 158.0.8127.108)
+# Date: 2026-12-11 18:20:09 +0500
+# Node v22.19.0, Python 3.13.5
+
+============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-8.4.2, pluggy-1.7.0 -- <user-home>\AppData\Local\Programs\Python\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: <project>\selenium-tests
+configfile: pytest.ini
+testpaths: .
+plugins: anyio-4.15.1, Faker-37.5.3, langsmith-0.4.8
+collecting ... collected 7 items
+
+test_rewearx_ui.py::test_login_success PASSED                            [ 14%]
+test_rewearx_ui.py::test_login_wrong_password PASSED                     [ 28%]
+test_rewearx_ui.py::test_protected_page_requires_login PASSED            [ 42%]
+test_rewearx_ui.py::test_ai_analysis_fills_listing_fields PASSED         [ 57%]
+test_rewearx_ui.py::test_non_clothing_image_is_rejected PASSED           [ 71%]
+test_rewearx_ui.py::test_publish_listing PASSED                          [ 85%]
+test_rewearx_ui.py::test_visual_search_returns_matches PASSED            [100%]
+
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED test_rewearx_ui.py::test_login_success
+PASSED test_rewearx_ui.py::test_login_wrong_password
+PASSED test_rewearx_ui.py::test_protected_page_requires_login
+PASSED test_rewearx_ui.py::test_ai_analysis_fills_listing_fields
+PASSED test_rewearx_ui.py::test_non_clothing_image_is_rejected
+PASSED test_rewearx_ui.py::test_publish_listing
+PASSED test_rewearx_ui.py::test_visual_search_returns_matches
+======================== 7 passed in 75.03s (0:01:15) =========================
+# exit code: 0

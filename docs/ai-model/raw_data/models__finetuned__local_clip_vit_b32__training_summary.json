@@ -1,0 +1,701 @@
+{
+  "backbone": "openai/clip-vit-base-patch32",
+  "device": "cpu",
+  "train_subset_size": 1280,
+  "trainable_vision_params": 7482624,
+  "trainable_head_params": 869335,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.758,
+      "val_avg_macro_f1": 0.7372,
+      "val_product_type_top1": 0.8682,
+      "epoch_seconds": 510.5
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.7092,
+      "val_avg_macro_f1": 0.7387,
+      "val_product_type_top1": 0.8682,
+      "epoch_seconds": 522.9
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.681,
+      "val_avg_macro_f1": 0.7325,
+      "val_product_type_top1": 0.8627,
+      "epoch_seconds": 531.2
+    }
+  ],
+  "test_metrics": {
+    "mean_latency_ms": 225.42,
+    "tasks": {
+      "product_type": {
+        "samples": 887,
+        "top1_accuracy": 0.8365,
+        "top3_accuracy": 0.938,
+        "macro_precision": 0.7955,
+        "macro_recall": 0.7761,
+        "macro_f1": 0.7706,
+        "weighted_f1": 0.8341,
+        "ece_10bin": 0.101,
+        "per_class": {
+          "abaya": {
+            "support": 16,
+            "precision": 0.9375,
+            "recall": 0.9375,
+            "f1": 0.9375
+          },
+          "anarkali": {
+            "support": 83,
+            "precision": 0.7573,
+            "recall": 0.9398,
+            "f1": 0.8387
+          },
+          "blazer": {
+            "support": 16,
+            "precision": 0.7857,
+            "recall": 0.6875,
+            "f1": 0.7333
+          },
+          "blouse": {
+            "support": 98,
+            "precision": 0.9694,
+            "recall": 0.9694,
+            "f1": 0.9694
+          },
+          "cardigan": {
+            "support": 16,
+            "precision": 0.7143,
+            "recall": 0.3125,
+            "f1": 0.4348
+          },
+          "casual_shirt": {
+            "support": 4,
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "co_ord_set": {
+            "support": 32,
+            "precision": 0.7778,
+            "recall": 0.6562,
+            "f1": 0.7119
+          },
+          "coat": {
+            "support": 2,
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.5714
+          },
+          "dupatta": {
+            "support": 42,
+            "precision": 0.625,
+            "recall": 0.5952,
+            "f1": 0.6098
+          },
+          "formal_pants": {
+            "support": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "formal_shirt": {
+            "support": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "hoodie": {
+            "support": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "jacket": {
+            "support": 32,
+            "precision": 0.95,
+            "recall": 0.5938,
+            "f1": 0.7308
+          },
+          "jeans": {
+            "support": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "joggers": {
+            "support": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "kurta": {
+            "support": 40,
+            "precision": 0.6579,
+            "recall": 0.625,
+            "f1": 0.641
+          },
+          "kurti": {
+            "support": 20,
+            "precision": 0.5882,
+            "recall": 0.5,
+            "f1": 0.5405
+          },
+          "leggings": {
+            "support": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "lehenga": {
+            "support": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "lehenga_choli": {
+            "support": 110,
+            "precision": 0.9455,
+            "recall": 0.9455,
+            "f1": 0.9455
+          },
+          "midi_dress": {
+            "support": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "mini_dress": {
+            "support": 72,
+            "precision": 0.973,
+            "recall": 1.0,
+            "f1": 0.9863
+          },
+          "other_traditional": {
+            "support": 7,
+            "precision": 0.25,
+            "recall": 0.1429,
+            "f1": 0.1818
+          },
+          "polo_shirt": {
+            "support": 7,
+            "precision": 1.0,
+            "recall": 0.5714,
+            "f1": 0.7273
+          },
+          "saree": {
+            "support": 78,
+            "precision": 0.9114,
+            "recall": 0.9231,
+            "f1": 0.9172
+          },
+          "shalwar_kameez": {
+            "support": 23,
+            "precision": 0.6087,
+            "recall": 0.6087,
+            "f1": 0.6087
+          },
+          "shorts": {
+            "support": 6,
+            "precision": 1.0,
+            "recall": 0.8333,
+            "f1": 0.9091
+          },
+          "skirt": {
+            "support": 8,
+            "precision": 1.0,
+            "recall": 0.875,
+            "f1": 0.9333
+          },
+          "sweater": {
+            "support": 40,
+            "precision": 0.6786,
+            "recall": 0.95,
+            "f1": 0.7917
+          },
+          "sweatshirt": {
+            "support": 4,
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "t_shirt": {
+            "support": 4,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571
+          },
+          "traditional_waistcoat": {
+            "support": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "trousers": {
+            "support": 44,
+            "precision": 0.8286,
+            "recall": 0.6591,
+            "f1": 0.7342
+          },
+          "tunic": {
+            "support": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "wedding_dress": {
+            "support": 63,
+            "precision": 0.9688,
+            "recall": 0.9841,
+            "f1": 0.9764
+          }
+        }
+      },
+      "gender": {
+        "samples": 873,
+        "top1_accuracy": 0.9851,
+        "top3_accuracy": null,
+        "macro_precision": 0.9244,
+        "macro_recall": 0.9853,
+        "macro_f1": 0.9523,
+        "weighted_f1": 0.9856,
+        "ece_10bin": 0.0371,
+        "per_class": {
+          "men": {
+            "support": 69,
+            "precision": 0.85,
+            "recall": 0.9855,
+            "f1": 0.9128
+          },
+          "women": {
+            "support": 804,
+            "precision": 0.9987,
+            "recall": 0.9851,
+            "f1": 0.9919
+          }
+        }
+      },
+      "department": {
+        "samples": 879,
+        "top1_accuracy": 0.9807,
+        "top3_accuracy": null,
+        "macro_precision": 0.8354,
+        "macro_recall": 0.9709,
+        "macro_f1": 0.8913,
+        "weighted_f1": 0.9814,
+        "ece_10bin": 0.052,
+        "per_class": {
+          "kids": {
+            "support": 6,
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "men": {
+            "support": 69,
+            "precision": 0.8421,
+            "recall": 0.9275,
+            "f1": 0.8828
+          },
+          "women": {
+            "support": 804,
+            "precision": 0.9975,
+            "recall": 0.9851,
+            "f1": 0.9912
+          }
+        }
+      },
+      "color": {
+        "samples": 234,
+        "top1_accuracy": 0.5171,
+        "top3_accuracy": null,
+        "macro_precision": 0.5047,
+        "macro_recall": 0.498,
+        "macro_f1": 0.4546,
+        "weighted_f1": 0.5085,
+        "ece_10bin": 0.0431,
+        "per_class": {
+          "beige": {
+            "support": 40,
+            "precision": 0.9565,
+            "recall": 0.55,
+            "f1": 0.6984
+          },
+          "black": {
+            "support": 15,
+            "precision": 0.9091,
+            "recall": 0.6667,
+            "f1": 0.7692
+          },
+          "blue": {
+            "support": 21,
+            "precision": 0.7692,
+            "recall": 0.4762,
+            "f1": 0.5882
+          },
+          "brown": {
+            "support": 8,
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "green": {
+            "support": 27,
+            "precision": 0.5349,
+            "recall": 0.8519,
+            "f1": 0.6571
+          },
+          "grey": {
+            "support": 16,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "maroon": {
+            "support": 14,
+            "precision": 0.3333,
+            "recall": 0.2857,
+            "f1": 0.3077
+          },
+          "navy": {
+            "support": 4,
+            "precision": 0.2727,
+            "recall": 0.75,
+            "f1": 0.4
+          },
+          "orange": {
+            "support": 12,
+            "precision": 0.6667,
+            "recall": 0.6667,
+            "f1": 0.6667
+          },
+          "pink": {
+            "support": 17,
+            "precision": 0.3793,
+            "recall": 0.6471,
+            "f1": 0.4783
+          },
+          "purple": {
+            "support": 7,
+            "precision": 1.0,
+            "recall": 0.1429,
+            "f1": 0.25
+          },
+          "red": {
+            "support": 27,
+            "precision": 0.4615,
+            "recall": 0.4444,
+            "f1": 0.4528
+          },
+          "teal": {
+            "support": 7,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "white": {
+            "support": 8,
+            "precision": 0.3125,
+            "recall": 0.625,
+            "f1": 0.4167
+          },
+          "yellow": {
+            "support": 11,
+            "precision": 0.3077,
+            "recall": 0.3636,
+            "f1": 0.3333
+          }
+        }
+      },
+      "pattern": {
+        "samples": 540,
+        "top1_accuracy": 0.7593,
+        "top3_accuracy": null,
+        "macro_precision": 0.6547,
+        "macro_recall": 0.6718,
+        "macro_f1": 0.6466,
+        "weighted_f1": 0.7678,
+        "ece_10bin": 0.0853,
+        "per_class": {
+          "checked": {
+            "support": 16,
+            "precision": 0.8889,
+            "recall": 1.0,
+            "f1": 0.9412
+          },
+          "embroidered": {
+            "support": 336,
+            "precision": 0.9236,
+            "recall": 0.756,
+            "f1": 0.8314
+          },
+          "floral": {
+            "support": 15,
+            "precision": 0.1724,
+            "recall": 0.3333,
+            "f1": 0.2273
+          },
+          "printed": {
+            "support": 123,
+            "precision": 0.6099,
+            "recall": 0.9024,
+            "f1": 0.7279
+          },
+          "solid": {
+            "support": 31,
+            "precision": 0.6111,
+            "recall": 0.3548,
+            "f1": 0.449
+          },
+          "striped": {
+            "support": 19,
+            "precision": 0.7222,
+            "recall": 0.6842,
+            "f1": 0.7027
+          }
+        }
+      },
+      "style": {
+        "samples": 334,
+        "top1_accuracy": 0.6647,
+        "top3_accuracy": null,
+        "macro_precision": 0.6799,
+        "macro_recall": 0.6884,
+        "macro_f1": 0.66,
+        "weighted_f1": 0.6715,
+        "ece_10bin": 0.102,
+        "per_class": {
+          "bridal": {
+            "support": 142,
+            "precision": 0.7338,
+            "recall": 0.7183,
+            "f1": 0.726
+          },
+          "casual": {
+            "support": 93,
+            "precision": 0.9434,
+            "recall": 0.5376,
+            "f1": 0.6849
+          },
+          "festive": {
+            "support": 65,
+            "precision": 0.4301,
+            "recall": 0.6154,
+            "f1": 0.5063
+          },
+          "formal": {
+            "support": 34,
+            "precision": 0.6122,
+            "recall": 0.8824,
+            "f1": 0.7229
+          }
+        }
+      },
+      "fit": {
+        "samples": 151,
+        "top1_accuracy": 0.8344,
+        "top3_accuracy": null,
+        "macro_precision": 0.8395,
+        "macro_recall": 0.797,
+        "macro_f1": 0.8106,
+        "weighted_f1": 0.8275,
+        "ece_10bin": 0.0529,
+        "per_class": {
+          "a_line": {
+            "support": 72,
+            "precision": 0.8118,
+            "recall": 0.9583,
+            "f1": 0.879
+          },
+          "oversized": {
+            "support": 41,
+            "precision": 0.9211,
+            "recall": 0.8537,
+            "f1": 0.8861
+          },
+          "slim_fit": {
+            "support": 38,
+            "precision": 0.7857,
+            "recall": 0.5789,
+            "f1": 0.6667
+          }
+        }
+      },
+      "occasion": {
+        "samples": 260,
+        "top1_accuracy": 0.7538,
+        "top3_accuracy": null,
+        "macro_precision": 0.7749,
+        "macro_recall": 0.7443,
+        "macro_f1": 0.7567,
+        "weighted_f1": 0.7497,
+        "ece_10bin": 0.0561,
+        "per_class": {
+          "party": {
+            "support": 90,
+            "precision": 0.6818,
+            "recall": 0.6667,
+            "f1": 0.6742
+          },
+          "sportswear": {
+            "support": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "wedding": {
+            "support": 142,
+            "precision": 0.8067,
+            "recall": 0.8521,
+            "f1": 0.8288
+          },
+          "workwear": {
+            "support": 24,
+            "precision": 0.6111,
+            "recall": 0.4583,
+            "f1": 0.5238
+          }
+        }
+      },
+      "sleeve_type": {
+        "samples": 243,
+        "top1_accuracy": 0.8313,
+        "top3_accuracy": null,
+        "macro_precision": 0.7551,
+        "macro_recall": 0.7533,
+        "macro_f1": 0.738,
+        "weighted_f1": 0.8341,
+        "ece_10bin": 0.0321,
+        "per_class": {
+          "full_sleeve": {
+            "support": 101,
+            "precision": 0.9186,
+            "recall": 0.7822,
+            "f1": 0.8449
+          },
+          "half_sleeve": {
+            "support": 12,
+            "precision": 0.625,
+            "recall": 0.4167,
+            "f1": 0.5
+          },
+          "sleeveless": {
+            "support": 98,
+            "precision": 0.9082,
+            "recall": 0.9082,
+            "f1": 0.9082
+          },
+          "three_quarter_sleeve": {
+            "support": 32,
+            "precision": 0.5686,
+            "recall": 0.9062,
+            "f1": 0.6988
+          }
+        }
+      },
+      "neckline": {
+        "samples": 242,
+        "top1_accuracy": 0.5372,
+        "top3_accuracy": null,
+        "macro_precision": 0.3619,
+        "macro_recall": 0.3552,
+        "macro_f1": 0.3547,
+        "weighted_f1": 0.5421,
+        "ece_10bin": 0.1061,
+        "per_class": {
+          "boat_neck": {
+            "support": 8,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "collar": {
+            "support": 82,
+            "precision": 0.8649,
+            "recall": 0.7805,
+            "f1": 0.8205
+          },
+          "round_neck": {
+            "support": 32,
+            "precision": 0.3333,
+            "recall": 0.2812,
+            "f1": 0.3051
+          },
+          "square_neck": {
+            "support": 24,
+            "precision": 0.3889,
+            "recall": 0.2917,
+            "f1": 0.3333
+          },
+          "sweetheart": {
+            "support": 57,
+            "precision": 0.4464,
+            "recall": 0.4386,
+            "f1": 0.4425
+          },
+          "turtleneck": {
+            "support": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "v_neck": {
+            "support": 36,
+            "precision": 0.5,
+            "recall": 0.6944,
+            "f1": 0.5814
+          }
+        }
+      },
+      "length": {
+        "samples": 122,
+        "top1_accuracy": 0.877,
+        "top3_accuracy": null,
+        "macro_precision": 0.8074,
+        "macro_recall": 0.8336,
+        "macro_f1": 0.8192,
+        "weighted_f1": 0.8796,
+        "ece_10bin": 0.0522,
+        "per_class": {
+          "maxi": {
+            "support": 25,
+            "precision": 0.6786,
+            "recall": 0.76,
+            "f1": 0.717
+          },
+          "mini": {
+            "support": 97,
+            "precision": 0.9362,
+            "recall": 0.9072,
+            "f1": 0.9215
+          }
+        }
+      },
+      "piece_count": {
+        "samples": 128,
+        "top1_accuracy": 0.8438,
+        "top3_accuracy": null,
+        "macro_precision": 0.8229,
+        "macro_recall": 0.7729,
+        "macro_f1": 0.7917,
+        "weighted_f1": 0.8372,
+        "ece_10bin": 0.0817,
+        "per_class": {
+          "2": {
+            "support": 36,
+            "precision": 0.7857,
+            "recall": 0.6111,
+            "f1": 0.6875
+          },
+          "3": {
+            "support": 92,
+            "precision": 0.86,
+            "recall": 0.9348,
+            "f1": 0.8958
+          }
+        }
+      }
+    }
+  }
+}

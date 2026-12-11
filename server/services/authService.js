@@ -230,7 +230,11 @@ const verifyOtp = async (email, otp, meta = {}) => {
       user = await User.create(fields, { transaction: t });
     }
 
-    await UserPreferences.findOrCreate({ where: { userId: user.id }, transaction: t });
+    // A taken-over legacy account may already have preferences; a new one never does.
+    const prefs = unverified
+      ? await UserPreferences.findOne({ where: { userId: user.id }, transaction: t })
+      : null;
+    if (!prefs) await UserPreferences.create({ userId: user.id }, { transaction: t });
     await pending.destroy({ transaction: t });
     return user;
   });

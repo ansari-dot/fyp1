@@ -1,0 +1,246 @@
+\chapter{Testing and Evaluation}
+\label{chap:testing}
+
+This chapter describes how ReWearX was tested and reports the results that were actually obtained. Testing covered the Node.js backend, the Python AI engine, the React web client and the service layer of the React Native mobile application. All results reported as \emph{Pass} or \emph{Fail} come from test runs executed on the development machine (Windows 11, Node.js 22.19, Python 3.13, MySQL, Google Chrome 158.0.8127.108). The complete terminal output of the final run of each suite is kept as evidence in the \texttt{docs/thesis/test-evidence} folder of the project repository. Test cases that were designed but not executed are clearly marked as \emph{Not executed}.
+
+The objectives of testing were to:
+\begin{itemize}
+  \item verify that each major feature behaves according to its requirements;
+  \item confirm that the business rules for account verification, swapping and AI detection are enforced;
+  \item confirm that the web client, backend, database and AI engine work together correctly;
+  \item record every defect found, fix it and repeat the test.
+\end{itemize}
+
+\section{Manual Testing}
+\label{sec:manual-testing}
+
+This section presents the test cases, organised by testing level. For each case, the result column records whether the case was executed and what was observed. Cases executed through automated tools are cross-referenced to \secref{sec:automated-testing}.
+
+\subsection{System Testing}
+\label{sec:system-testing}
+
+System testing checked the complete, deployed system from the user's point of view. The scenarios in \tabref{tab:system-tests} were executed on the running system (web client, backend, MySQL and AI engine started together). Cases ST-01 to ST-04 were run with an HTTP client against the live backend, and the remaining cases were executed by the Selenium suite.
+
+\begin{testtable}{System test cases}{tab:system-tests}
+1. & Register a new account & Name, Gmail address, valid password & HTTP 201, verification code issued & HTTP 201, code issued & Pass \\ \hline
+2. & Verify account with the emailed code & Email and 6-digit code & HTTP 201, account created & HTTP 201, account created & Pass \\ \hline
+3. & Log in with correct credentials & Verified email and password & HTTP 200 and session tokens & HTTP 200 and tokens & Pass \\ \hline
+4. & Log in with a wrong password & Verified email, wrong password & HTTP 401, no session & HTTP 401 & Pass \\ \hline
+5. & Register with a disposable domain & \texttt{@example.com} address & Rejected with a validation message & HTTP 422, ``use a real email provider'' & Pass \\ \hline
+6. & End-to-end login in the browser & Test account in Chrome & Browse page opens, welcome message shown & As expected (Selenium TC-01) & Pass \\ \hline
+\end{testtable}
+
+\subsection{Unit Testing}
+\label{sec:unit-testing}
+
+Unit tests check individual functions in isolation, with their dependencies replaced by fakes. \tabref{tab:unit-tests} lists the unit tests written for the visual-search ranking logic (\texttt{visualSearchService.score()} and \texttt{search()}) and the unit-level checks in the existing backend and AI suites. All were executed with the tools described in \secref{sec:automated-testing}.
+
+\begin{testtable}{Unit test cases}{tab:unit-tests}
+1. & Score an item matching every attribute & Same category, colour, gender, pattern, sleeve, occasion & Match score 100 & 100 & Pass \\ \hline
+2. & Score an item matching nothing & Different values for every attribute & Match score 0 & 0 & Pass \\ \hline
+3. & Score an item in a related category & Related (not exact) category & Partial score, lower than exact match & Partial score returned & Pass \\ \hline
+4. & Score a unisex item & Item gender \texttt{unisex} & Gender counted as a match & Gender matched & Pass \\ \hline
+5. & Visual search with a rejected photo & AI result \texttt{is\_clothing=false} & No results, catalogue not queried & As expected & Pass \\ \hline
+6. & Reject an access token passed in the URL & \texttt{?token=} query parameter & Request rejected & Rejected & Pass \\ \hline
+7. & Detect upload type by file content & File with a mismatched extension & Detected by magic bytes & As expected & Pass \\ \hline
+8. & Google exchange code reuse & Same code used twice & Second use rejected & Rejected & Pass \\ \hline
+9. & AI prediction output format & Sample image & Valid schema with all attributes & Valid schema & Pass \\ \hline
+10. & AI hash-distance validation & Invalid image hashes & Invalid hashes rejected & Rejected & Pass \\ \hline
+\end{testtable}
+
+\subsection{Functional Testing}
+\label{sec:functional-testing}
+
+Functional testing checked each user-facing feature against its requirement. \tabref{tab:functional-tests} covers registration, login, listing creation, AI analysis, visual search, swapping, chat and disputes. Cases marked \emph{Not executed manually} were designed but not run as separate manual tests; some of their behaviour is covered by the automated integration tests in \secref{sec:integration-testing}.
+
+\begin{testtable}{Functional test cases}{tab:functional-tests}
+1. & Login with wrong password (browser) & Test account, wrong password & Error message, user stays on login page & ``Invalid email or password'' shown (Selenium TC-02) & Pass \\ \hline
+2. & Open ``List an item'' while logged out & Visit \texttt{/items/new} & Redirect to login page & Redirected (Selenium TC-03) & Pass \\ \hline
+3. & AI analysis fills listing form & Photo of a sweater & Title and attributes filled and marked ``AI'' & Fields filled and marked (Selenium TC-04) & Pass \\ \hline
+4. & AI rejects a non-clothing photo & Logo image & Warning, no fields filled & Warning shown (Selenium TC-05) & Pass \\ \hline
+5. & Visual search by photo & Photo of a sweater & At least one matching item listed & Matches listed (Selenium TC-06) & Pass \\ \hline
+6. & Delete own account & Correct password & Account anonymised, HTTP 200 & First run: HTTP 500 (defect D-01). After fix: HTTP 200 & Fail, then Pass after fix \\ \hline
+7. & Publish a listing with photos & Photo and all required fields entered manually & Listing created and its page opens & Listing page opened with the entered title (Selenium TC-07) & Pass \\ \hline
+8. & Send, accept and complete a swap & Two users, two items & Swap moves pending, accepted, completed & Covered by integration test IT-03 & Not executed manually \\ \hline
+9. & Real-time chat between swap partners & Message from user A & Message appears for user B & Covered by Socket.IO test IT-04 & Not executed manually \\ \hline
+10. & Raise and resolve a dispute & Accepted swap, admin user & Dispute opened and resolved by admin & Covered by integration test IT-03 & Not executed manually \\ \hline
+\end{testtable}
+
+\subsection{Business Rules Testing}
+\label{sec:business-rules}
+
+Business rules were modelled as decision tables. Each column is a rule; ``Y'' means the condition is true, ``N'' false and ``--'' that it does not matter. The rules were taken from the implemented logic.
+
+\tabref{tab:dt-verification} defines account verification. The code is valid for 10 minutes. On the fifth incorrect attempt, or when the code has expired, the pending registration is deleted and the user must register again.
+
+\begin{table}[H]
+\centering
+\caption{Decision table: account verification}
+\label{tab:dt-verification}
+\begin{tabular}{|L{6.5cm}|c|c|c|c|}
+\hline
+\textbf{Conditions} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} \\ \hline
+Code entered within 10 minutes & Y & Y & N & Y \\ \hline
+Code matches the issued code & Y & N & -- & N \\ \hline
+This is the fifth incorrect attempt & -- & N & -- & Y \\ \hline
+\textbf{Actions} & & & & \\ \hline
+Create verified account and log in & X & & & \\ \hline
+Reject, count the failed attempt & & X & & \\ \hline
+Reject, delete pending registration (code expired) & & & X & \\ \hline
+Reject (HTTP 429), delete pending registration & & & & X \\ \hline
+\end{tabular}
+\end{table}
+
+\tabref{tab:dt-swap} defines swap eligibility and completion. A swap is completed only after both users confirm it.
+
+\begin{table}[H]
+\centering
+\caption{Decision table: swap eligibility and completion}
+\label{tab:dt-swap}
+\begin{tabular}{|L{6.5cm}|c|c|c|c|c|}
+\hline
+\textbf{Conditions} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} & \textbf{R5} \\ \hline
+Sender and receiver are different users, not blocked & N & Y & Y & Y & Y \\ \hline
+Both items owned by the right users and available & -- & N & Y & Y & Y \\ \hline
+Swap accepted by the receiver & -- & -- & N & Y & Y \\ \hline
+Both users confirmed completion & -- & -- & -- & N & Y \\ \hline
+\textbf{Actions} & & & & & \\ \hline
+Reject swap request & X & X & & & \\ \hline
+Keep swap pending; completion refused & & & X & & \\ \hline
+Record confirmation, wait for partner & & & & X & \\ \hline
+Mark swap completed and items swapped & & & & & X \\ \hline
+\end{tabular}
+\end{table}
+
+\tabref{tab:dt-ai} defines how the system uses an AI prediction. An image is treated as clothing when the CLIP model finds it more similar to clothing descriptions than to non-clothing descriptions (similarity margin $\geq 0$). A product-type prediction is treated as reliable when its confidence is at least 0.45; below this value it is marked as uncertain.
+
+\begin{table}[H]
+\centering
+\caption{Decision table: AI clothing detection and confidence threshold}
+\label{tab:dt-ai}
+\begin{tabular}{|L{6.5cm}|c|c|c|}
+\hline
+\textbf{Conditions} & \textbf{R1} & \textbf{R2} & \textbf{R3} \\ \hline
+Image more similar to clothing than non-clothing (margin $\geq 0$) & N & Y & Y \\ \hline
+Product-type confidence $\geq 0.45$ & -- & N & Y \\ \hline
+\textbf{Actions} & & & \\ \hline
+Reject image, show warning, user fills form manually & X & & \\ \hline
+Mark prediction uncertain; user reviews or corrects fields & & X & \\ \hline
+Auto-fill listing fields / run visual search & & & X \\ \hline
+\end{tabular}
+\end{table}
+
+The rules in \tabref{tab:dt-verification} and \tabref{tab:dt-swap} were checked by the automated backend tests, and R1 and R3 of \tabref{tab:dt-ai} by the Selenium tests. The results are shown in \tabref{tab:business-tests}.
+
+\begin{testtable}{Business rule test cases}{tab:business-tests}
+1. & Verification: wrong code repeatedly & 5 wrong codes & Attempts 1--4 rejected (HTTP 400); fifth returns HTTP 429 and deletes the pending registration & As expected (backend auth test) & Pass \\ \hline
+2. & Verification: correct code in time & Valid code & Account created & Created (backend auth test) & Pass \\ \hline
+3. & Swap: dispute on a pending swap & Dispute request on pending swap & Rejected (HTTP 400) & HTTP 400 (Phase 3 test) & Pass \\ \hline
+4. & Swap: accept as receiver & Receiver accepts & Status becomes accepted & Accepted (Phase 3 test) & Pass \\ \hline
+5. & AI: non-clothing image & Logo image & Rejected, warning shown & Warning shown (Selenium TC-05) & Pass \\ \hline
+6. & AI: clothing image above threshold & Sweater photo & Fields auto-filled & Auto-filled (Selenium TC-04) & Pass \\ \hline
+\end{testtable}
+
+\subsection{Integration Testing}
+\label{sec:integration-testing}
+
+Integration testing checked that the components work together across their interfaces. The scenarios in \tabref{tab:integration-tests} were executed by the automated backend and Selenium suites, against a real MySQL database.
+
+\begin{testtable}{Integration test cases}{tab:integration-tests}
+1. & IT-01: Web client, backend, AI engine (listing analysis) & Photo uploaded in the listing form & Backend forwards photo to AI engine; form receives attributes & Form filled (Selenium TC-04) & Pass \\ \hline
+2. & IT-02: Web client, backend, AI engine, MySQL (visual search) & Photo uploaded in the search widget & AI prediction used to query and rank catalogue items & Ranked matches shown (Selenium TC-06) & Pass \\ \hline
+3. & IT-03: Backend, MySQL, email, push (swaps and disputes) & Swap request, acceptance, dispute, admin resolution & Records saved, rules enforced, notifications sent & All steps as expected (Phase 3 test) & Pass \\ \hline
+4. & IT-04: Backend, Socket.IO, MySQL (chat) & Two connected users & Only active sessions connect; typing limited to room members; no email leak & As expected (Socket.IO test) & Pass \\ \hline
+5. & IT-05: Backend, MySQL (profiles, ownership, location, blocking) & Phase 2 API sequence & All requests succeed and ownership is enforced & First run: account deletion HTTP 500 (D-01). After fix: all passed & Fail, then Pass after fix \\ \hline
+\end{testtable}
+
+\section{Automated Testing}
+\label{sec:automated-testing}
+
+Three tools were used for automated testing. They are summarised in \tabref{tab:tools}. The Node.js test runner was used for both the backend and the mobile service layer.
+
+\begin{table}[H]
+\centering
+\caption{Automated testing tools}
+\label{tab:tools}
+\begin{tabular}{|L{2.4cm}|L{4.2cm}|L{3.6cm}|L{3.6cm}|}
+\hline
+\textbf{Tool Name} & \textbf{Tool Description} & \textbf{Applied on} & \textbf{Results} \\ \hline
+Node.js test runner (\texttt{node:test}) & Built-in Node.js testing framework with \texttt{node:assert} & Mobile app API client and services; backend: authentication, sessions, devices, location, Phase 2/3 APIs, Socket.IO, visual-search unit tests & Backend: 16 tests, 16 passed (after fixing 2 defects). Mobile: 16 tests, 14 passed, 2 failed \\ \hline
+Pytest & Python testing framework & AI engine: prediction, rejection, training safeguards, dataset audit & 15 tests: 13 passed, 0 failed, 2 skipped (first run: 9 passed, 4 failed, 2 skipped) \\ \hline
+Selenium 4 with Pytest & Browser automation driving Google Chrome 158 & Web client: login, access control, listing publication, AI analysis, visual search & 7 tests: 7 passed \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Backend Tests}
+\label{sec:backend-tests}
+
+The backend suite was run with \texttt{node --test tests/*.test.js}. The first run gave 9 passed and 2 failed. Both failures were investigated, fixed and re-tested, as listed in \tabref{tab:defects}. Five unit tests were then added for the visual-search logic. The final run gave 16 passed and 0 failed.
+
+\subsection{AI Engine Tests}
+\label{sec:ai-tests}
+
+The AI suite was run with \texttt{python -m pytest tests}. The first run gave 9 passed, 4 failed and 2 skipped. Investigation showed that the four failing tests were obsolete: they loaded the original 35-class base checkpoint and the \texttt{full\_13k\_heads} checkpoint, which were replaced by the deployed v37 ensemble and are no longer in the repository. They did not indicate wrong predictions. The four tests were updated to load the active v37 model instead; no assertion was removed or relaxed, and the one assertion about the retired 35-class model was replaced by the same check for the 36 classes of the deployed model. After this update, 13 tests passed and 2 were skipped, as listed in \tabref{tab:ai-results}. The two skipped tests need the training dataset, which is not stored on the test machine.
+
+\begin{table}[H]
+\centering
+\caption{AI engine test results}
+\label{tab:ai-results}
+\begin{tabular}{|c|L{6.8cm}|c|L{4.6cm}|}
+\hline
+\textbf{No.} & \textbf{Test} & \textbf{Result} & \textbf{Reason} \\ \hline
+1 & API endpoints & Pass & -- \\ \hline
+2 & Prediction schema & Pass & -- \\ \hline
+3 & Rejected image has no garment attributes & Pass & -- \\ \hline
+4 & Repeated and different images are independent & Pass & -- \\ \hline
+5 & Training gate requires rights and verified labels & Pass & -- \\ \hline
+6 & Training split leakage is rejected & Pass & -- \\ \hline
+7 & Dataset audit is read-only & Pass & -- \\ \hline
+8 & Hamming distance rejects invalid hashes & Pass & -- \\ \hline
+9 & Audit writer never overwrites reports & Pass & -- \\ \hline
+10 & Checkpoints present and valid & Pass & First run Fail (retired base checkpoint); updated to v37 \\ \hline
+11 & Fine-tune gradient update & Pass & First run Fail (retired base checkpoint); updated to v37 \\ \hline
+12 & Model loading and inference (formerly full 13k heads) & Pass & First run Fail (retired checkpoint); updated to v37 \\ \hline
+13 & Non-clothing rejection and model versions & Pass & First run Fail (retired 35-class model); updated to v37 \\ \hline
+14 & Dataset manifest check & Skipped & Dataset not on test machine \\ \hline
+15 & Sample dataset images & Skipped & Dataset not on test machine \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Browser Tests}
+\label{sec:selenium-tests}
+
+The Selenium suite was run with \texttt{python -m pytest} in the \texttt{selenium-tests} folder, using a dedicated test account. Test TC-07 (publishing a listing) was added after the first six and creates a real listing, owned by the test account and titled ``[Selenium test]''. In the first run, three tests failed because the test script clicked the search button in the navigation bar instead of the ``Sign in'' button. In a later run, one test failed because a notification covered the search button. These were defects in the test script, not in the application. After the script was corrected, all six tests passed in two consecutive runs. In the final run, including TC-07, all seven tests passed in 75 seconds.
+
+\subsection{Mobile Application Tests}
+\label{sec:mobile-tests}
+
+The mobile application is built with React Native and Expo (SDK 58) in TypeScript. It has no UI testing framework such as Jest, React Native Testing Library or Detox. Its only automated tests are four Node.js test files for the API client and the feature services. They were run with \texttt{node --test src/services/api/\_\_tests\_\_/*.test.mjs}: 16 tests were run, 14 passed and 2 failed. The passing tests cover token refresh and storage in the API client, Pakistan city and distance helpers, item data mapping, and the onboarding, public profile and dispute workflows. The two failures are outdated source-code checks, recorded as defect D-06 in \tabref{tab:defects}, and do not indicate broken behaviour.
+
+The mobile screens were not tested automatically on a device or emulator, and no structured manual test cases were executed for the mobile application. Mobile behaviour is therefore verified only at the service level and indirectly through the backend tests, which exercise the same API. This is a limitation of the evaluation.
+
+\subsection{Defects Found and Fixed}
+\label{sec:defects}
+
+\tabref{tab:defects} lists every defect found during testing and how it was resolved.
+
+\begin{table}[H]
+\centering
+\caption{Defects found during testing}
+\label{tab:defects}
+\begin{tabular}{|c|L{4.2cm}|L{4.6cm}|L{3.6cm}|}
+\hline
+\textbf{ID} & \textbf{Defect} & \textbf{Cause and fix} & \textbf{Re-test} \\ \hline
+D-01 & Account deletion returned HTTP 500 & Database column \texttt{password} did not allow NULL, unlike the application model. Fixed with migration 005. & Pass \\ \hline
+D-02 & OTP registration unit test failed & Sign-up code used a database call incompatible with the test's transaction mock. Code simplified. & Pass \\ \hline
+D-03 & Selenium login clicked the wrong button & Test selector matched the navigation-bar search button. Selector corrected. & Pass \\ \hline
+D-04 & Selenium click blocked by a notification & Test did not wait for the welcome message to close. Wait added. & Pass \\ \hline
+D-05 & Four AI tests failed & Tests loaded retired model checkpoints. Updated to the deployed v37 model without relaxing assertions. & Pass \\ \hline
+D-06 & Two mobile service tests failed & Outdated source-code checks: a search debounce timer is flagged as a fake delay, and the test expects a \texttt{/search} endpoint that the service replaced with \texttt{/nlp-search}. Not fixed. & Open \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Summary}
+\label{sec:testing-summary}
+
+In the final runs, all backend tests (16 of 16), all AI engine tests that could run (13 passed, 2 skipped) and all browser tests (7 of 7) passed, after the defects in \tabref{tab:defects} were fixed. In the mobile service tests, 14 of 16 passed; the two failures are outdated checks (D-06) and remain open. Functional cases for swapping, chat and disputes were not executed as separate manual tests (\tabref{tab:functional-tests}); they are covered by the automated integration tests in \tabref{tab:integration-tests}. Mobile screens were not tested on a device (\secref{sec:mobile-tests}).

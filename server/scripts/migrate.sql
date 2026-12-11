@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `id`                   INT           NOT NULL AUTO_INCREMENT,
   `name`                 VARCHAR(100)  NOT NULL,
   `email`                VARCHAR(100)  NOT NULL,
-  `password`             VARCHAR(255)  NOT NULL,
+  `password`             VARCHAR(255)  NULL,
   `phone`                VARCHAR(20)   NULL,
   `profile_image`        VARCHAR(500)  NULL,
   `bio`                  TEXT          NULL,

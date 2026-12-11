@@ -1,0 +1,49 @@
+# Command: python -m pytest tests -v -rA (in ai-engine/)
+# Date: 2026-12-11 18:18:01 +0500
+# Node v22.19.0, Python 3.13.5
+
+============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-8.4.2, pluggy-1.7.0 -- <user-home>\AppData\Local\Programs\Python\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: <project>\ai-engine
+plugins: anyio-4.15.1, Faker-37.5.3, langsmith-0.4.8
+collecting ... collected 15 items
+
+tests/test_ai_engine.py::TestAiEngine::test_api_endpoints PASSED         [  6%]
+tests/test_ai_engine.py::TestAiEngine::test_checkpoints_present_and_valid PASSED [ 13%]
+tests/test_ai_engine.py::TestAiEngine::test_dataset_integrity_if_present SKIPPED [ 20%]
+tests/test_ai_engine.py::TestAiEngine::test_finetune_model_gradient_update PASSED [ 26%]
+tests/test_ai_engine.py::TestAiEngine::test_finetuned_full_13k_heads_loading_and_inference PASSED [ 33%]
+tests/test_ai_engine.py::TestAiEngine::test_non_clothing_rejection_and_v33_cargo_hybrid PASSED [ 40%]
+tests/test_ai_engine.py::TestAiEngine::test_prediction_schema PASSED     [ 46%]
+tests/test_ai_engine.py::TestAiEngine::test_rejected_image_has_no_garment_attributes PASSED [ 53%]
+tests/test_ai_engine.py::TestAiEngine::test_repeated_and_different_images_are_independent PASSED [ 60%]
+tests/test_ai_engine.py::TestAiEngine::test_taxonomy_cargo_pants_and_bottoms_applicability SKIPPED [ 66%]
+tests/test_ai_engine.py::TestAiEngine::test_training_gate_requires_rights_and_verified_labels PASSED [ 73%]
+tests/test_ai_engine.py::TestAiEngine::test_training_split_leakage_is_rejected PASSED [ 80%]
+tests/test_audit_dataset_versions.py::TestDatasetVersionAudit::test_audit_reports_integrity_leakage_and_unverified_clearance_read_only PASSED [ 86%]
+tests/test_audit_dataset_versions.py::TestDatasetVersionAudit::test_hamming_distance_rejects_invalid_hashes PASSED [ 93%]
+tests/test_audit_dataset_versions.py::TestDatasetVersionAudit::test_output_writer_never_overwrites_existing_reports PASSED [100%]
+
+=================================== PASSES ====================================
+_______________________ TestAiEngine.test_api_endpoints _______________________
+---------------------------- Captured stderr setup ----------------------------
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+=========================== short test summary info ===========================
+PASSED tests/test_ai_engine.py::TestAiEngine::test_api_endpoints
+PASSED tests/test_ai_engine.py::TestAiEngine::test_checkpoints_present_and_valid
+PASSED tests/test_ai_engine.py::TestAiEngine::test_finetune_model_gradient_update
+PASSED tests/test_ai_engine.py::TestAiEngine::test_finetuned_full_13k_heads_loading_and_inference
+PASSED tests/test_ai_engine.py::TestAiEngine::test_non_clothing_rejection_and_v33_cargo_hybrid
+PASSED tests/test_ai_engine.py::TestAiEngine::test_prediction_schema
+PASSED tests/test_ai_engine.py::TestAiEngine::test_rejected_image_has_no_garment_attributes
+PASSED tests/test_ai_engine.py::TestAiEngine::test_repeated_and_different_images_are_independent
+PASSED tests/test_ai_engine.py::TestAiEngine::test_training_gate_requires_rights_and_verified_labels
+PASSED tests/test_ai_engine.py::TestAiEngine::test_training_split_leakage_is_rejected
+PASSED tests/test_audit_dataset_versions.py::TestDatasetVersionAudit::test_audit_reports_integrity_leakage_and_unverified_clearance_read_only
+PASSED tests/test_audit_dataset_versions.py::TestDatasetVersionAudit::test_hamming_distance_rejects_invalid_hashes
+PASSED tests/test_audit_dataset_versions.py::TestDatasetVersionAudit::test_output_writer_never_overwrites_existing_reports
+SKIPPED [1] tests\test_ai_engine.py:76: Dataset manifest not present in this environment
+SKIPPED [1] tests\test_ai_engine.py:218: Sample dataset images not present
+================== 13 passed, 2 skipped in 113.75s (0:01:53) ==================
+# exit code: 0

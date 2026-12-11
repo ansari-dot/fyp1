@@ -1,0 +1,85 @@
+# Command: node --test src/services/api/__tests__/*.test.mjs (in mobile-app/)
+# Date: 2026-12-11 18:18:00 +0500
+# Node v22.19.0, Python 3.13.5
+
+(node:21748) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///<project>/mobile-app/src/services/api/apiCore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <project>\mobile-app\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Concurrent 401 responses share a single /auth/refresh flight and replay with fresh token (95.9322ms)
+✔ Retry loop guard stops after 1 retry, clears tokens, and invokes onUnauthorized (17.2232ms)
+✔ auth.service.ts and apiClient.ts never write access or refresh tokens to AsyncStorage (15.8396ms)
+(node:27832) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///<project>/mobile-app/src/services/location/pakistanCities.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <project>\mobile-app\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Pakistan city dataset covers all 7 provinces/territories without duplicates (4.3459ms)
+✔ GPS reverse-geocoding resolves Abbottabad instead of KPK / Khyber Pakhtunkhwa (1.4677ms)
+✔ GPS reverse-geocoding resolves Islamabad, Lahore, Karachi, and Peshawar cleanly (0.5626ms)
+✔ Province, territory, and division names are never accepted as city names (0.3147ms)
+✔ Search finds secondary cities and aliases beyond the original 16 presets (3.0776ms)
+✔ Haversine distance and nearest-city fallback calculate accurate distances (0.4989ms)
+(node:22536) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///<project>/mobile-app/src/services/api/itemMapperCore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <project>\mobile-app\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ itemMapper normalizes conditions and genders consistently across frontend and backend (1.9349ms)
+✖ Phase 2 mobile feature services and hooks no longer import mock data or use setTimeout fakes (23.7087ms)
+✖ Phase 2 mobile integration services call apiClient rather than raw mock promises (27.0326ms)
+✔ Phase 3 Onboarding flow collects backend-supported fields, navigates backward safely, and gates auth routing (61.7372ms)
+✔ Phase 3 Public User Profile respects isProfilePublic, blocks, and hides email/phone/sessions (48.4422ms)
+✔ Phase 3 Dispute workflow replaces quick alert dialog with dedicated submission, evidence upload, and detail history (44.5385ms)
+✔ Phase 3 Socket, Push, Tab-Bar, Banner, and 2FA UI hardening checks (153.7625ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 14
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 612.8463
+
+✖ failing tests:
+
+test at src\services\api\__tests__\phase2Mobile.test.mjs:35:1
+✖ Phase 2 mobile feature services and hooks no longer import mock data or use setTimeout fakes (23.7087ms)
+  AssertionError [ERR_ASSERTION]: ../../../features/home/hooks/useHomeData.ts must not contain fake setTimeout delays
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///<project>/mobile-app/src/services/api/__tests__/phase2Mobile.test.mjs:62:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src\services\api\__tests__\phase2Mobile.test.mjs:66:1
+✖ Phase 2 mobile integration services call apiClient rather than raw mock promises (27.0326ms)
+  AssertionError [ERR_ASSERTION]: ../../../features/discover/services/discover.service.ts expected pattern /search?
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///<project>/mobile-app/src/services/api/__tests__/phase2Mobile.test.mjs:83:14)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+# exit code: 1
