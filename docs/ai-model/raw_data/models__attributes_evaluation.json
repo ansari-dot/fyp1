@@ -1,0 +1,529 @@
+{
+  "dataset_version": "ds-20261203-v32",
+  "evaluation_note": "All metrics evaluated on product-grouped val split using weak auto_from_metadata labels (not human-verified ground truth).",
+  "deterministic_color_eval": {
+    "val_samples": 240,
+    "dominant_top1_match_rate": 0.225,
+    "dominant_or_secondary_match_rate": 0.3917
+  },
+  "attributes": {
+    "department": {
+      "status": "trained",
+      "num_classes": 3,
+      "train_samples": 13071,
+      "val_samples": 892,
+      "best_epoch": 2,
+      "train_loss": 0.1103,
+      "val_loss": 0.0545,
+      "val_top1_accuracy": 0.9933,
+      "val_macro_f1": 0.9806,
+      "val_ece": 0.038,
+      "per_class": [
+        {
+          "class": "kids",
+          "support": 2,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        {
+          "class": "men",
+          "support": 53,
+          "precision": 0.9123,
+          "recall": 0.9811,
+          "f1": 0.9455
+        },
+        {
+          "class": "women",
+          "support": 837,
+          "precision": 0.9988,
+          "recall": 0.994,
+          "f1": 0.9964
+        }
+      ]
+    },
+    "gender": {
+      "status": "trained",
+      "num_classes": 2,
+      "train_samples": 12133,
+      "val_samples": 890,
+      "best_epoch": 4,
+      "train_loss": 0.0861,
+      "val_loss": 0.0542,
+      "val_top1_accuracy": 0.9933,
+      "val_macro_f1": 0.9704,
+      "val_ece": 0.0409,
+      "per_class": [
+        {
+          "class": "men",
+          "support": 53,
+          "precision": 0.9273,
+          "recall": 0.9623,
+          "f1": 0.9444
+        },
+        {
+          "class": "women",
+          "support": 837,
+          "precision": 0.9976,
+          "recall": 0.9952,
+          "f1": 0.9964
+        }
+      ]
+    },
+    "color": {
+      "status": "trained",
+      "num_classes": 15,
+      "train_samples": 4272,
+      "val_samples": 239,
+      "best_epoch": 7,
+      "train_loss": 0.8219,
+      "val_loss": 1.197,
+      "val_top1_accuracy": 0.59,
+      "val_macro_f1": 0.4856,
+      "val_ece": 0.0321,
+      "per_class": [
+        {
+          "class": "beige",
+          "support": 35,
+          "precision": 0.5789,
+          "recall": 0.3143,
+          "f1": 0.4074
+        },
+        {
+          "class": "black",
+          "support": 9,
+          "precision": 0.8182,
+          "recall": 1,
+          "f1": 0.9
+        },
+        {
+          "class": "blue",
+          "support": 12,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0
+        },
+        {
+          "class": "brown",
+          "support": 12,
+          "precision": 0.7143,
+          "recall": 0.8333,
+          "f1": 0.7692
+        },
+        {
+          "class": "green",
+          "support": 39,
+          "precision": 0.7755,
+          "recall": 0.9744,
+          "f1": 0.8636
+        },
+        {
+          "class": "grey",
+          "support": 5,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0
+        },
+        {
+          "class": "maroon",
+          "support": 9,
+          "precision": 0.5,
+          "recall": 0.1111,
+          "f1": 0.1818
+        },
+        {
+          "class": "navy",
+          "support": 12,
+          "precision": 0.5294,
+          "recall": 0.75,
+          "f1": 0.6207
+        },
+        {
+          "class": "orange",
+          "support": 6,
+          "precision": 1,
+          "recall": 0.1667,
+          "f1": 0.2857
+        },
+        {
+          "class": "pink",
+          "support": 46,
+          "precision": 0.8571,
+          "recall": 0.5217,
+          "f1": 0.6486
+        },
+        {
+          "class": "purple",
+          "support": 4,
+          "precision": 0.3077,
+          "recall": 1,
+          "f1": 0.4706
+        },
+        {
+          "class": "red",
+          "support": 10,
+          "precision": 0.4545,
+          "recall": 1,
+          "f1": 0.625
+        },
+        {
+          "class": "teal",
+          "support": 9,
+          "precision": 1,
+          "recall": 0.5556,
+          "f1": 0.7143
+        },
+        {
+          "class": "white",
+          "support": 9,
+          "precision": 0.125,
+          "recall": 0.3333,
+          "f1": 0.1818
+        },
+        {
+          "class": "yellow",
+          "support": 22,
+          "precision": 0.5333,
+          "recall": 0.7273,
+          "f1": 0.6154
+        }
+      ]
+    },
+    "pattern": {
+      "status": "trained",
+      "num_classes": 6,
+      "train_samples": 7821,
+      "val_samples": 595,
+      "best_epoch": 3,
+      "train_loss": 0.5003,
+      "val_loss": 0.5936,
+      "val_top1_accuracy": 0.805,
+      "val_macro_f1": 0.7203,
+      "val_ece": 0.0746,
+      "per_class": [
+        {
+          "class": "checked",
+          "support": 12,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        {
+          "class": "embroidered",
+          "support": 326,
+          "precision": 0.8402,
+          "recall": 0.8712,
+          "f1": 0.8554
+        },
+        {
+          "class": "floral",
+          "support": 15,
+          "precision": 0.25,
+          "recall": 0.2667,
+          "f1": 0.2581
+        },
+        {
+          "class": "printed",
+          "support": 181,
+          "precision": 0.7931,
+          "recall": 0.7624,
+          "f1": 0.7775
+        },
+        {
+          "class": "solid",
+          "support": 33,
+          "precision": 0.6563,
+          "recall": 0.6364,
+          "f1": 0.6462
+        },
+        {
+          "class": "striped",
+          "support": 28,
+          "precision": 0.8696,
+          "recall": 0.7143,
+          "f1": 0.7843
+        }
+      ]
+    },
+    "style": {
+      "status": "trained",
+      "num_classes": 4,
+      "train_samples": 4404,
+      "val_samples": 368,
+      "best_epoch": 14,
+      "train_loss": 0.4882,
+      "val_loss": 0.9482,
+      "val_top1_accuracy": 0.6549,
+      "val_macro_f1": 0.6486,
+      "val_ece": 0.0523,
+      "per_class": [
+        {
+          "class": "bridal",
+          "support": 112,
+          "precision": 0.6443,
+          "recall": 0.8571,
+          "f1": 0.7356
+        },
+        {
+          "class": "casual",
+          "support": 92,
+          "precision": 0.8615,
+          "recall": 0.6087,
+          "f1": 0.7134
+        },
+        {
+          "class": "festive",
+          "support": 88,
+          "precision": 0.4681,
+          "recall": 0.5,
+          "f1": 0.4835
+        },
+        {
+          "class": "formal",
+          "support": 76,
+          "precision": 0.75,
+          "recall": 0.5921,
+          "f1": 0.6618
+        }
+      ]
+    },
+    "fit": {
+      "status": "trained",
+      "num_classes": 3,
+      "train_samples": 2596,
+      "val_samples": 119,
+      "best_epoch": 11,
+      "train_loss": 0.3479,
+      "val_loss": 0.5702,
+      "val_top1_accuracy": 0.7647,
+      "val_macro_f1": 0.7586,
+      "val_ece": 0.0644,
+      "per_class": [
+        {
+          "class": "a_line",
+          "support": 56,
+          "precision": 0.6933,
+          "recall": 0.9286,
+          "f1": 0.7939
+        },
+        {
+          "class": "oversized",
+          "support": 22,
+          "precision": 1,
+          "recall": 0.6364,
+          "f1": 0.7778
+        },
+        {
+          "class": "slim_fit",
+          "support": 41,
+          "precision": 0.8333,
+          "recall": 0.6098,
+          "f1": 0.7042
+        }
+      ]
+    },
+    "occasion": {
+      "status": "trained",
+      "num_classes": 4,
+      "train_samples": 2863,
+      "val_samples": 269,
+      "best_epoch": 5,
+      "train_loss": 0.5821,
+      "val_loss": 0.7376,
+      "val_top1_accuracy": 0.6877,
+      "val_macro_f1": 0.7345,
+      "val_ece": 0.0997,
+      "per_class": [
+        {
+          "class": "party",
+          "support": 113,
+          "precision": 0.7475,
+          "recall": 0.6549,
+          "f1": 0.6981
+        },
+        {
+          "class": "sportswear",
+          "support": 4,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        {
+          "class": "wedding",
+          "support": 112,
+          "precision": 0.6338,
+          "recall": 0.8036,
+          "f1": 0.7087
+        },
+        {
+          "class": "workwear",
+          "support": 40,
+          "precision": 0.7083,
+          "recall": 0.425,
+          "f1": 0.5313
+        }
+      ]
+    },
+    "sleeve_type": {
+      "status": "trained",
+      "num_classes": 4,
+      "train_samples": 3032,
+      "val_samples": 240,
+      "best_epoch": 8,
+      "train_loss": 0.2268,
+      "val_loss": 0.3124,
+      "val_top1_accuracy": 0.9042,
+      "val_macro_f1": 0.8772,
+      "val_ece": 0.0894,
+      "per_class": [
+        {
+          "class": "full_sleeve",
+          "support": 69,
+          "precision": 0.8919,
+          "recall": 0.9565,
+          "f1": 0.9231
+        },
+        {
+          "class": "half_sleeve",
+          "support": 32,
+          "precision": 0.8462,
+          "recall": 0.6875,
+          "f1": 0.7586
+        },
+        {
+          "class": "sleeveless",
+          "support": 107,
+          "precision": 0.9346,
+          "recall": 0.9346,
+          "f1": 0.9346
+        },
+        {
+          "class": "three_quarter_sleeve",
+          "support": 32,
+          "precision": 0.8788,
+          "recall": 0.9063,
+          "f1": 0.8923
+        }
+      ]
+    },
+    "neckline": {
+      "status": "trained",
+      "num_classes": 7,
+      "train_samples": 3032,
+      "val_samples": 212,
+      "best_epoch": 23,
+      "train_loss": 0.4792,
+      "val_loss": 1.2492,
+      "val_top1_accuracy": 0.6321,
+      "val_macro_f1": 0.4621,
+      "val_ece": 0.0307,
+      "per_class": [
+        {
+          "class": "boat_neck",
+          "support": 8,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0
+        },
+        {
+          "class": "collar",
+          "support": 59,
+          "precision": 0.9138,
+          "recall": 0.8983,
+          "f1": 0.906
+        },
+        {
+          "class": "round_neck",
+          "support": 22,
+          "precision": 0.6333,
+          "recall": 0.8636,
+          "f1": 0.7308
+        },
+        {
+          "class": "square_neck",
+          "support": 12,
+          "precision": 0.0833,
+          "recall": 0.0833,
+          "f1": 0.0833
+        },
+        {
+          "class": "sweetheart",
+          "support": 35,
+          "precision": 0.5,
+          "recall": 0.4571,
+          "f1": 0.4776
+        },
+        {
+          "class": "turtleneck",
+          "support": 16,
+          "precision": 0.4,
+          "recall": 0.375,
+          "f1": 0.3871
+        },
+        {
+          "class": "v_neck",
+          "support": 60,
+          "precision": 0.65,
+          "recall": 0.65,
+          "f1": 0.65
+        }
+      ]
+    },
+    "length": {
+      "status": "trained",
+      "num_classes": 2,
+      "train_samples": 1581,
+      "val_samples": 117,
+      "best_epoch": 8,
+      "train_loss": 0.1339,
+      "val_loss": 0.1686,
+      "val_top1_accuracy": 0.9402,
+      "val_macro_f1": 0.9146,
+      "val_ece": 0.0452,
+      "per_class": [
+        {
+          "class": "maxi",
+          "support": 27,
+          "precision": 0.8846,
+          "recall": 0.8519,
+          "f1": 0.8679
+        },
+        {
+          "class": "mini",
+          "support": 90,
+          "precision": 0.956,
+          "recall": 0.9667,
+          "f1": 0.9613
+        }
+      ]
+    },
+    "piece_count": {
+      "status": "trained",
+      "num_classes": 2,
+      "train_samples": 1711,
+      "val_samples": 136,
+      "best_epoch": 1,
+      "train_loss": 0.5073,
+      "val_loss": 0.3852,
+      "val_top1_accuracy": 0.8456,
+      "val_macro_f1": 0.8402,
+      "val_ece": 0.0803,
+      "per_class": [
+        {
+          "class": "2",
+          "support": 55,
+          "precision": 0.8036,
+          "recall": 0.8182,
+          "f1": 0.8108
+        },
+        {
+          "class": "3",
+          "support": 81,
+          "precision": 0.875,
+          "recall": 0.8642,
+          "f1": 0.8696
+        }
+      ]
+    }
+  }
+}

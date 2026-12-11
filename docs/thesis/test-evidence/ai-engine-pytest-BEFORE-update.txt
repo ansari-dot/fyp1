@@ -1,0 +1,186 @@
+# Command: python -m pytest tests/zz_original_test_ai_engine.py -v -rA (ORIGINAL test file, before updating 4 obsolete tests)
+# Date: 2026-12-11 18:21:43 +0500
+
+============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-8.4.2, pluggy-1.7.0 -- <user-home>\AppData\Local\Programs\Python\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: <project>\ai-engine
+plugins: anyio-4.15.1, Faker-37.5.3, langsmith-0.4.8
+collecting ... collected 12 items
+
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_api_endpoints PASSED [  8%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_checkpoints_present_and_valid FAILED [ 16%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_dataset_integrity_if_present SKIPPED [ 25%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_finetune_model_gradient_update FAILED [ 33%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_finetuned_full_13k_heads_loading_and_inference FAILED [ 41%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_non_clothing_rejection_and_v33_cargo_hybrid FAILED [ 50%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_prediction_schema PASSED [ 58%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_rejected_image_has_no_garment_attributes PASSED [ 66%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_repeated_and_different_images_are_independent PASSED [ 75%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_taxonomy_cargo_pants_and_bottoms_applicability SKIPPED [ 83%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_training_gate_requires_rights_and_verified_labels PASSED [ 91%]
+tests/zz_original_test_ai_engine.py::TestAiEngine::test_training_split_leakage_is_rejected PASSED [100%]
+
+================================== FAILURES ===================================
+_______________ TestAiEngine.test_checkpoints_present_and_valid _______________
+
+self = <zz_original_test_ai_engine.TestAiEngine testMethod=test_checkpoints_present_and_valid>
+
+    def test_checkpoints_present_and_valid(self) -> None:
+>       self.assertTrue((MODELS_DIR / "best_checkpoint.json").exists())
+E       AssertionError: False is not true
+
+tests\zz_original_test_ai_engine.py:59: AssertionError
+______________ TestAiEngine.test_finetune_model_gradient_update _______________
+
+self = <zz_original_test_ai_engine.TestAiEngine testMethod=test_finetune_model_gradient_update>
+
+    def test_finetune_model_gradient_update(self) -> None:
+>       task_classes = load_task_classes(MODELS_DIR)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\zz_original_test_ai_engine.py:83: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+training\train_finetune.py:326: in load_task_classes
+    ckpt = json.loads((models_dir / "best_checkpoint.json").read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('<project>/ai-engine/models/best_checkpoint.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '<project>\\ai-engine\\models\\best_checkpoint.json'
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_local.py:537: FileNotFoundError
+______ TestAiEngine.test_finetuned_full_13k_heads_loading_and_inference _______
+
+self = <zz_original_test_ai_engine.TestAiEngine testMethod=test_finetuned_full_13k_heads_loading_and_inference>
+
+    def test_finetuned_full_13k_heads_loading_and_inference(self) -> None:
+        ft_dir = MODELS_DIR / "finetuned" / "full_13k_heads"
+>       self.assertTrue((ft_dir / "best_checkpoint.json").exists())
+E       AssertionError: False is not true
+
+tests\zz_original_test_ai_engine.py:65: AssertionError
+________ TestAiEngine.test_non_clothing_rejection_and_v33_cargo_hybrid ________
+
+self = <zz_original_test_ai_engine.TestAiEngine testMethod=test_non_clothing_rejection_and_v33_cargo_hybrid>
+
+    def test_non_clothing_rejection_and_v33_cargo_hybrid(self) -> None:
+        laptop_res = self.predictor.predict_bytes(_make_laptop_jpeg())
+        self.assertFalse(laptop_res["is_clothing"])
+        self.assertEqual(laptop_res["status"], "rejected")
+        self.assertEqual(laptop_res["product_type"], "unknown")
+        self.assertIsNotNone(laptop_res["detection"]["detected_object"])
+    
+        v34_dir = MODELS_DIR / "finetuned" / "v34_res_ensemble"
+        if v34_dir.exists():
+            v34_pred = ClothingPredictor(model_dir=v34_dir)
+            self.assertIn("cargo_pants", v34_pred.supported_types)
+            self.assertEqual(len(v34_pred.supported_types), 36)
+            self.assertGreater(len(v34_pred._res_heads), 0)
+    
+        v35_dir = MODELS_DIR / "finetuned" / "v35_prod_ensemble"
+        if v35_dir.exists():
+            v35_pred = ClothingPredictor(model_dir=v35_dir)
+            self.assertIn("cargo_pants", v35_pred.supported_types)
+            self.assertEqual(len(v35_pred.supported_types), 36)
+            self.assertEqual(v35_pred.model_version, "ds-20261206-v35-prod-ensemble")
+            self.assertGreater(len(v35_pred._res_heads), 0)
+            self.assertGreater(len(v35_pred._wide_heads), 0)
+            res = v35_pred.predict_bytes(self.sample_jpeg)
+            self.assertTrue(res["validation"]["schema_valid"])
+            self.assertEqual(len(res["attributes"]), len(ALL_ATTRIBUTES))
+    
+        v36_dir = MODELS_DIR / "finetuned" / "v36_prod_ensemble"
+        if v36_dir.exists():
+            v36_pred = ClothingPredictor(model_dir=v36_dir)
+            self.assertIn("cargo_pants", v36_pred.supported_types)
+            self.assertEqual(len(v36_pred.supported_types), 36)
+            self.assertEqual(v36_pred.model_version, "ds-20261206-v36-prod-ensemble")
+            self.assertTrue(v36_pred._use_multicrop)
+            self.assertGreater(len(v36_pred._res_heads), 0)
+            self.assertGreater(len(v36_pred._swiglu_heads), 0)
+            self.assertGreater(len(v36_pred._cond_heads), 0)
+            res36 = v36_pred.predict_bytes(self.sample_jpeg)
+            self.assertTrue(res36["validation"]["schema_valid"])
+            self.assertEqual(len(res36["attributes"]), len(ALL_ATTRIBUTES))
+    
+        v37_dir = MODELS_DIR / "finetuned" / "v37_prod_ensemble"
+        if v37_dir.exists():
+            v37_pred = ClothingPredictor(model_dir=v37_dir)
+            self.assertIn("cargo_pants", v37_pred.supported_types)
+            self.assertEqual(len(v37_pred.supported_types), 36)
+            self.assertEqual(v37_pred.model_version, "ds-20261207-v37-prod-ensemble")
+            self.assertTrue(v37_pred._use_multicrop)
+            res37 = v37_pred.predict_bytes(self.sample_jpeg)
+            self.assertTrue(res37["validation"]["schema_valid"])
+            self.assertEqual(len(res37["attributes"]), len(ALL_ATTRIBUTES))
+    
+>       base_pred = ClothingPredictor(model_dir=MODELS_DIR)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\zz_original_test_ai_engine.py:295: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+app\predictor.py:187: in __init__
+    ckpt_raw = ckpt_path.read_text(encoding="utf-8")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('<project>/ai-engine/models/best_checkpoint.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '<project>\\ai-engine\\models\\best_checkpoint.json'
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_local.py:537: FileNotFoundError
+=================================== PASSES ====================================
+_______________________ TestAiEngine.test_api_endpoints _______________________
+---------------------------- Captured stderr setup ----------------------------
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+=========================== short test summary info ===========================
+PASSED tests/zz_original_test_ai_engine.py::TestAiEngine::test_api_endpoints
+PASSED tests/zz_original_test_ai_engine.py::TestAiEngine::test_prediction_schema
+PASSED tests/zz_original_test_ai_engine.py::TestAiEngine::test_rejected_image_has_no_garment_attributes
+PASSED tests/zz_original_test_ai_engine.py::TestAiEngine::test_repeated_and_different_images_are_independent
+PASSED tests/zz_original_test_ai_engine.py::TestAiEngine::test_training_gate_requires_rights_and_verified_labels
+PASSED tests/zz_original_test_ai_engine.py::TestAiEngine::test_training_split_leakage_is_rejected
+SKIPPED [1] tests\zz_original_test_ai_engine.py:72: Dataset manifest not present in this environment
+SKIPPED [1] tests\zz_original_test_ai_engine.py:214: Sample dataset images not present
+FAILED tests/zz_original_test_ai_engine.py::TestAiEngine::test_checkpoints_present_and_valid
+FAILED tests/zz_original_test_ai_engine.py::TestAiEngine::test_finetune_model_gradient_update
+FAILED tests/zz_original_test_ai_engine.py::TestAiEngine::test_finetuned_full_13k_heads_loading_and_inference
+FAILED tests/zz_original_test_ai_engine.py::TestAiEngine::test_non_clothing_rejection_and_v33_cargo_hybrid
+=================== 4 failed, 6 passed, 2 skipped in 58.11s ===================
+# exit code: 1

@@ -1,0 +1,34 @@
+{
+  "classes": [
+    "full_sleeve",
+    "half_sleeve",
+    "sleeveless",
+    "three_quarter_sleeve"
+  ],
+  "matrix": [
+    [
+      66,
+      0,
+      0,
+      3
+    ],
+    [
+      3,
+      22,
+      7,
+      0
+    ],
+    [
+      2,
+      4,
+      100,
+      1
+    ],
+    [
+      3,
+      0,
+      0,
+      29
+    ]
+  ]
+}

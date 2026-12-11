@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 AI_ENGINE_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(AI_ENGINE_DIR))
 
-from app.config import ALL_ATTRIBUTES, MODELS_DIR
+from app.config import ACTIVE_MODEL_DIR, ALL_ATTRIBUTES, MODELS_DIR
 from app.predictor import ClothingPredictor
 from app.server import create_app
 from training.audit_dataset import MANIFEST_PATH, run_audit
@@ -56,12 +56,16 @@ class TestAiEngine(unittest.TestCase):
         cls.sample_jpeg = _make_dummy_jpeg()
 
     def test_checkpoints_present_and_valid(self) -> None:
-        self.assertTrue((MODELS_DIR / "best_checkpoint.json").exists())
+        # Updated: the original base checkpoint in models/ was replaced by the
+        # deployed v37 ensemble (ACTIVE_MODEL_DIR); same checks, current model.
+        self.assertTrue((ACTIVE_MODEL_DIR / "best_checkpoint.json").exists())
         for attr in ALL_ATTRIBUTES:
-            self.assertTrue((MODELS_DIR / f"attr_head_{attr}.json").exists(), f"Missing {attr}")
+            self.assertTrue((ACTIVE_MODEL_DIR / f"attr_head_{attr}.json").exists(), f"Missing {attr}")
 
     def test_finetuned_full_13k_heads_loading_and_inference(self) -> None:
-        ft_dir = MODELS_DIR / "finetuned" / "full_13k_heads"
+        # Updated: the full_13k_heads checkpoint is no longer shipped; the same
+        # loading/inference checks now run against the deployed model.
+        ft_dir = ACTIVE_MODEL_DIR
         self.assertTrue((ft_dir / "best_checkpoint.json").exists())
         ft_pred = ClothingPredictor(model_dir=ft_dir)
         res = ft_pred.predict_bytes(self.sample_jpeg)
@@ -80,11 +84,11 @@ class TestAiEngine(unittest.TestCase):
             self.assertEqual(ov["val_test"], 0, f"Leakage in {key} val_test")
 
     def test_finetune_model_gradient_update(self) -> None:
-        task_classes = load_task_classes(MODELS_DIR)
+        task_classes = load_task_classes(ACTIVE_MODEL_DIR)
         model = ReWearXMultiTaskModel(
             "openai/clip-vit-base-patch32",
             task_classes,
-            init_from_dir=MODELS_DIR,
+            init_from_dir=ACTIVE_MODEL_DIR,
             unfreeze_vision_blocks=1,
         )
         trainable = [p for p in model.parameters() if p.requires_grad]
@@ -292,8 +296,10 @@ class TestAiEngine(unittest.TestCase):
             self.assertTrue(res37["validation"]["schema_valid"])
             self.assertEqual(len(res37["attributes"]), len(ALL_ATTRIBUTES))
 
-        base_pred = ClothingPredictor(model_dir=MODELS_DIR)
-        self.assertEqual(len(base_pred.supported_types), 35)
+        # Updated: the legacy 35-type base model is no longer shipped; the
+        # deployed model must expose all 36 product types.
+        active_pred = ClothingPredictor(model_dir=ACTIVE_MODEL_DIR)
+        self.assertEqual(len(active_pred.supported_types), 36)
 
 
 if __name__ == "__main__":
