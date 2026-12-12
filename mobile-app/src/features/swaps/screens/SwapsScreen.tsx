@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   RefreshControl,
   StyleSheet,
   Text,
@@ -27,6 +28,10 @@ export const SwapsScreen: React.FC = () => {
     activeStatus,
     setActiveStatus,
     swaps,
+    highlightedSwapId,
+    confirmedSwap,
+    closeConfirmedSwap,
+    openChatForConfirmedSwap,
     isLoading,
     isRefreshing,
     error,
@@ -115,6 +120,48 @@ export const SwapsScreen: React.FC = () => {
           onClose={closeReviewModal}
           onSubmit={handleSubmitReview}
         />
+
+        <Modal
+          visible={Boolean(confirmedSwap)}
+          transparent
+          animationType="fade"
+          onRequestClose={closeConfirmedSwap}
+        >
+          <View style={styles.confirmOverlay}>
+            <View style={styles.confirmCard}>
+              <View style={styles.confirmIconWrap}>
+                <Ionicons name="checkmark-circle" size={44} color={Colors.primary} />
+              </View>
+              <Text style={styles.confirmTitle}>Exchange Confirmed</Text>
+              <Text style={styles.confirmSubtitle}>
+                Status: Accepted • You and {confirmedSwap?.senderName} are ready to swap!
+              </Text>
+              <View style={styles.confirmItemsBox}>
+                <Text style={styles.confirmItemLine} numberOfLines={1}>
+                  Your item: {(confirmedSwap as any)?.requestedItem?.title || 'Selected item'}
+                </Text>
+                <Text style={styles.confirmItemLine} numberOfLines={1}>
+                  Their item: {(confirmedSwap as any)?.offeredItem?.title || 'Offered item'}
+                </Text>
+              </View>
+              <View style={styles.confirmActions}>
+                <TouchableOpacity
+                  style={styles.confirmChatBtn}
+                  onPress={openChatForConfirmedSwap}
+                >
+                  <Ionicons name="chatbubble-ellipses-outline" size={18} color="#FFFFFF" />
+                  <Text style={styles.confirmChatBtnText}>Open Chat</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.confirmCloseBtn}
+                  onPress={closeConfirmedSwap}
+                >
+                  <Text style={styles.confirmCloseBtnText}>Done</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
     </View>
   );
@@ -180,5 +227,78 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 19,
+  },
+  confirmOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.lg,
+  },
+  confirmCard: {
+    width: '100%',
+    backgroundColor: Colors.card,
+    borderRadius: Radius.xl,
+    padding: Spacing.xl,
+    alignItems: 'center',
+  },
+  confirmIconWrap: {
+    marginBottom: Spacing.sm,
+  },
+  confirmTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.text,
+    marginBottom: 4,
+  },
+  confirmSubtitle: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: Spacing.md,
+  },
+  confirmItemsBox: {
+    width: '100%',
+    backgroundColor: Colors.cardSubtle,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    gap: 6,
+    marginBottom: Spacing.lg,
+  },
+  confirmItemLine: {
+    fontSize: 13,
+    color: Colors.text,
+    fontWeight: '600',
+  },
+  confirmActions: {
+    width: '100%',
+    gap: Spacing.sm,
+  },
+  confirmChatBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: Colors.primary,
+    paddingVertical: 14,
+    borderRadius: Radius.md,
+  },
+  confirmChatBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  confirmCloseBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  confirmCloseBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textSecondary,
   },
 });

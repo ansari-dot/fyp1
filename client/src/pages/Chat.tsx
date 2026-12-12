@@ -7,8 +7,13 @@ import {
   Search,
   Camera,
   CheckCheck,
+  CheckCircle2,
+  Clock,
   MessageCircle,
   Loader2,
+  AlertTriangle,
+  Flag,
+  Ban,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,7 +24,8 @@ import {
 } from '../lib/mockData';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
-import { chatApi } from '../lib/api';
+import Modal from '../components/ui/Modal';
+import { chatApi, swapsApi, disputesApi, reportsApi, usersApi } from '../lib/api';
 import {
   adaptConversation,
   adaptMessage,
@@ -133,6 +139,18 @@ export default function Chat({ params }: ChatProps) {
   const [lastSeenById, setLastSeenById] = useState<Record<string, string>>({});
   const [navHeight, setNavHeight] = useState<number | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [completingSwap, setCompletingSwap] = useState(false);
+  const [showSafetyMenu, setShowSafetyMenu] = useState(false);
+  const [showDisputeModal, setShowDisputeModal] = useState(false);
+  const [disputeReason, setDisputeReason] = useState<'item_not_as_described' | 'damaged_item' | 'fake_brand' | 'missing_item' | 'never_shipped' | 'other'>('item_not_as_described');
+  const [disputeDescription, setDisputeDescription] = useState('');
+  const [submittingDispute, setSubmittingDispute] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState<'spam' | 'harassment' | 'inappropriate_content' | 'scam' | 'other'>('harassment');
+  const [reportDescription, setReportDescription] = useState('');
+  const [submittingReport, setSubmittingReport] = useState(false);
+  const [showBlockModal, setShowBlockModal] = useState(false);
+  const [blockingUser, setBlockingUser] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -362,12 +380,47 @@ export default function Chat({ params }: ChatProps) {
       setLastSeenById((prev) => ({ ...prev, ...seen }));
     };
 
+    const onSwapUpdated = (data: {
+      swapId: number;
+      status: string;
+      senderConfirmedAt?: string | null;
+      receiverConfirmedAt?: string | null;
+    }) => {
+      setConvs((prev) =>
+        prev.map((c) => {
+          if (String(c.ui.swapId) !== String(data.swapId)) return c;
+          return {
+            ...c,
+            swapStatus: data.status,
+            raw: {
+              ...c.raw,
+              swapRequest: c.raw.swapRequest
+                ? {
+                    ...c.raw.swapRequest,
+                    status: data.status as any,
+                    senderConfirmedAt: data.senderConfirmedAt ?? c.raw.swapRequest.senderConfirmedAt,
+                    receiverConfirmedAt: data.receiverConfirmedAt ?? c.raw.swapRequest.receiverConfirmedAt,
+                  }
+                : c.raw.swapRequest,
+            },
+          };
+        })
+      );
+      if (data.status === 'completed' && conv && String(conv.ui.swapId) === String(data.swapId)) {
+        toast('Exchange completed! Redirecting to leave a review...', 'success');
+        setTimeout(() => {
+          setLocation(`/swaps/${data.swapId}?review=1`);
+        }, 800);
+      }
+    };
+
     socket.on('receive-message', onMessage);
     socket.on('typing-indicator', onTypingStart);
     socket.on('stop-typing-indicator', onTypingStop);
     socket.on('read-receipt', onReadReceipt);
     socket.on('presence:update', onPresenceUpdate);
     socket.on('presence:state', onPresenceState);
+    socket.on('swap-request-updated', onSwapUpdated);
 
     return () => {
       socket.off('receive-message', onMessage);
@@ -376,6 +429,7 @@ export default function Chat({ params }: ChatProps) {
       socket.off('read-receipt', onReadReceipt);
       socket.off('presence:update', onPresenceUpdate);
       socket.off('presence:state', onPresenceState);
+      socket.off('swap-request-updated', onSwapUpdated);
       if (conversationId) socket.emit('leave-room', { conversationId });
     };
   }, [isAuthenticated, user, conversationId]);
@@ -696,10 +750,130 @@ export default function Chat({ params }: ChatProps) {
             </div>
           </Link>
         )}
-        <button aria-label="More" className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full hover:bg-white/10">
-          <MoreVertical size={18} />
-        </button>
+        {conv.ui.swapId && (() => {
+          const sr = conv.raw.swapRequest;
+          const isSender = sr && String(sr.senderId) === String(user?.id);
+          const myConfirmed = sr ? (isSender ? Boolean(sr.senderConfirmedAt) : Boolean(sr.receiverConfirmedAt)) : false;
+          if (conv.swapStatus === 'completed') {
+            return (
+              <button
+                disabled
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-100 text-xs font-semibold flex items-center gap-1.5 cursor-not-allowed opacity-85"
+              >
+                <CheckCircle2 size={14} />
+                <span className="hidden sm:inline">Completed</span>
+              </button>
+            );
+          }
+          if (conv.swapStatus === 'accepted') {
+            if (myConfirmed) {
+              return (
+                <button
+                  disabled
+                  className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-100 text-xs font-semibold flex items-center gap-1.5 cursor-not-allowed"
+                >
+                  <Clock size={14} />
+                  <span className="hidden sm:inline">Pending Partner</span>
+                </button>
+              );
+            }
+            return (
+              <button
+                disabled={completingSwap}
+                onClick={async () => {
+                  if (!conv.ui.swapId || completingSwap) return;
+                  setCompletingSwap(true);
+                  try {
+                    const updated = await swapsApi.updateStatus(conv.ui.swapId, 'completed');
+                    setConvs((prev) =>
+                      prev.map((c) =>
+                        c.ui.id === conv.ui.id
+                          ? {
+                              ...c,
+                              swapStatus: updated.status,
+                              raw: { ...c.raw, swapRequest: updated },
+                            }
+                          : c
+                      )
+                    );
+                    if (updated.status === 'completed') {
+                      toast('Exchange completed! Redirecting to leave a review...', 'success');
+                      setTimeout(() => setLocation(`/swaps/${conv.ui.swapId}?review=1`), 800);
+                    } else {
+                      toast('Completion confirmed! Waiting for your partner to confirm.', 'success');
+                    }
+                  } catch (err) {
+                    toast(err instanceof Error ? err.message : 'Failed to confirm completion.', 'error');
+                  } finally {
+                    setCompletingSwap(false);
+                  }
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-white text-primary hover:bg-white/90 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 shadow-xs"
+              >
+                {completingSwap ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                <span className="hidden sm:inline">Complete Exchange</span>
+              </button>
+            );
+          }
+          return null;
+        })()}
+        <div className="relative">
+          <button
+            aria-label="More"
+            onClick={() => setShowSafetyMenu((v) => !v)}
+            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer"
+          >
+            <MoreVertical size={18} />
+          </button>
+          {showSafetyMenu && (
+            <div className="absolute right-0 mt-1 w-48 bg-white text-[#1E1B18] rounded-xl shadow-lg border border-[#E9E4DB] py-1 z-50">
+              {conv.ui.swapId && (conv.swapStatus === 'accepted' || conv.swapStatus === 'completed') && (
+                <button
+                  onClick={() => {
+                    setShowSafetyMenu(false);
+                    setShowDisputeModal(true);
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-[#FBF9F4] flex items-center gap-2 text-amber-700 cursor-pointer"
+                >
+                  <AlertTriangle size={14} /> Dispute Exchange
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setShowSafetyMenu(false);
+                  setShowReportModal(true);
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-[#FBF9F4] flex items-center gap-2 text-[#1E1B18] cursor-pointer"
+              >
+                <Flag size={14} /> Report User
+              </button>
+              <button
+                onClick={() => {
+                  setShowSafetyMenu(false);
+                  setShowBlockModal(true);
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-rose-50 flex items-center gap-2 text-rose-700 cursor-pointer"
+              >
+                <Ban size={14} /> Block User
+              </button>
+            </div>
+          )}
+        </div>
       </header>
+      {conv.ui.swapId && conv.swapStatus === 'accepted' && (() => {
+        const sr = conv.raw.swapRequest;
+        const isSender = sr && String(sr.senderId) === String(user?.id);
+        const myConfirmed = sr ? (isSender ? Boolean(sr.senderConfirmedAt) : Boolean(sr.receiverConfirmedAt)) : false;
+        const otherConfirmed = sr ? (isSender ? Boolean(sr.receiverConfirmedAt) : Boolean(sr.senderConfirmedAt)) : false;
+        if (otherConfirmed && !myConfirmed) {
+          return (
+            <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 font-medium flex items-center justify-between">
+              <span>{conv.other.name} confirmed exchange completion — click Complete Exchange to finish.</span>
+            </div>
+          );
+        }
+        return null;
+      })()}
 
       <div
         ref={scrollRef}
@@ -873,6 +1047,173 @@ export default function Chat({ params }: ChatProps) {
       <div className={`${conversationId ? 'flex' : 'hidden md:flex'} flex-1 min-w-0`}>
         {conversationPane}
       </div>
+
+      {/* Dispute Exchange Modal */}
+      <Modal isOpen={showDisputeModal} onClose={() => setShowDisputeModal(false)} title="Dispute Exchange" size="md">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-[#1E1B18] mb-1">Reason</label>
+            <select
+              value={disputeReason}
+              onChange={(e) => setDisputeReason(e.target.value as any)}
+              className="w-full rounded-xl border border-[#E9E4DB] px-3 py-2 text-sm bg-white"
+            >
+              <option value="item_not_as_described">Item not as described</option>
+              <option value="damaged_item">Damaged item</option>
+              <option value="fake_brand">Fake / counterfeit brand</option>
+              <option value="missing_item">Missing item</option>
+              <option value="never_shipped">Never shipped / handed over</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-[#1E1B18] mb-1">Description</label>
+            <textarea
+              rows={3}
+              value={disputeDescription}
+              onChange={(e) => setDisputeDescription(e.target.value)}
+              placeholder="Describe the issue with this exchange..."
+              className="w-full rounded-xl border border-[#E9E4DB] px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              onClick={() => setShowDisputeModal(false)}
+              className="px-4 py-2 rounded-xl border border-[#E9E4DB] text-xs font-bold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              disabled={submittingDispute || !conv?.ui.swapId}
+              onClick={async () => {
+                if (!conv?.ui.swapId) return;
+                if (!disputeDescription.trim()) {
+                  toast('Please describe the issue.', 'error');
+                  return;
+                }
+                setSubmittingDispute(true);
+                try {
+                  await disputesApi.create({
+                    swapRequestId: Number(conv.ui.swapId),
+                    reason: disputeReason,
+                    description: disputeDescription.trim(),
+                  });
+                  toast('Dispute submitted. Our team will review it.', 'success');
+                  setShowDisputeModal(false);
+                  setDisputeDescription('');
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : 'Failed to submit dispute.', 'error');
+                } finally {
+                  setSubmittingDispute(false);
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 disabled:opacity-60 cursor-pointer"
+            >
+              {submittingDispute ? 'Submitting...' : 'Submit Dispute'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Report User Modal */}
+      <Modal isOpen={showReportModal} onClose={() => setShowReportModal(false)} title={`Report ${conv?.other.name || 'User'}`} size="md">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-[#1E1B18] mb-1">Reason</label>
+            <select
+              value={reportReason}
+              onChange={(e) => setReportReason(e.target.value as any)}
+              className="w-full rounded-xl border border-[#E9E4DB] px-3 py-2 text-sm bg-white"
+            >
+              <option value="harassment">Harassment or abusive behavior</option>
+              <option value="spam">Spam</option>
+              <option value="inappropriate_content">Inappropriate content</option>
+              <option value="scam">Scam or fraud</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-[#1E1B18] mb-1">Details (optional)</label>
+            <textarea
+              rows={3}
+              value={reportDescription}
+              onChange={(e) => setReportDescription(e.target.value)}
+              placeholder="Provide any additional context..."
+              className="w-full rounded-xl border border-[#E9E4DB] px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              onClick={() => setShowReportModal(false)}
+              className="px-4 py-2 rounded-xl border border-[#E9E4DB] text-xs font-bold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              disabled={submittingReport || !conv?.other.id}
+              onClick={async () => {
+                if (!conv?.other.id) return;
+                setSubmittingReport(true);
+                try {
+                  await reportsApi.create({
+                    reportedType: 'user',
+                    reportedId: Number(conv.other.id),
+                    reason: reportReason,
+                    description: reportDescription.trim() || undefined,
+                  });
+                  toast('User reported. Thank you for keeping ReWearX safe.', 'success');
+                  setShowReportModal(false);
+                  setReportDescription('');
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : 'Failed to submit report.', 'error');
+                } finally {
+                  setSubmittingReport(false);
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-[#1E1B18] text-white text-xs font-bold hover:bg-[#2E4D3A] disabled:opacity-60 cursor-pointer"
+            >
+              {submittingReport ? 'Submitting...' : 'Submit Report'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Block User Modal */}
+      <Modal isOpen={showBlockModal} onClose={() => setShowBlockModal(false)} title={`Block ${conv?.other.name || 'User'}?`} size="sm">
+        <div className="space-y-4">
+          <p className="text-sm text-[#7D7265]">
+            Blocking {conv?.other.name || 'this user'} will prevent them from messaging you or sending new swap requests.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              onClick={() => setShowBlockModal(false)}
+              className="px-4 py-2 rounded-xl border border-[#E9E4DB] text-xs font-bold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              disabled={blockingUser || !conv?.other.id}
+              onClick={async () => {
+                if (!conv?.other.id) return;
+                setBlockingUser(true);
+                try {
+                  await usersApi.block(conv.other.id);
+                  toast(`${conv.other.name} has been blocked.`, 'success');
+                  setShowBlockModal(false);
+                  setLocation('/chat');
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : 'Failed to block user.', 'error');
+                } finally {
+                  setBlockingUser(false);
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+            >
+              {blockingUser ? 'Blocking...' : 'Block User'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { appDialog } from '@/components/OverlayProvider';
+import { appActionSheet, appDialog } from '@/components/OverlayProvider';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/features/auth/store/auth.store';
+import { SwapsService } from '@/features/swaps/services/swaps.service';
+import { apiClient } from '@/services/api/apiClient';
 import { socketService } from '@/services/socket/socketService';
 import { FALLBACK_AVATAR_IMAGE } from '@/services/api/itemMapper';
 import { MessagingService } from '../services/messaging.service';
@@ -15,6 +17,7 @@ export const useMessages = (conversationId: string) => {
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [isPartnerTyping, setIsPartnerTyping] = useState(false);
+  const [isCompletingSwap, setIsCompletingSwap] = useState(false);
 
   const lastTypingEmitRef = useRef<number>(0);
   const stopTypingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -232,9 +235,99 @@ export const useMessages = (conversationId: string) => {
     });
   }, [conversationId, loadConversations, participant.id, participant.name, router]);
 
+  const swapInfo = useMemo(() => {
+    const sr = (conversation as any)?.swapRequest;
+    if (!sr) return null;
+    const isSender = String(sr.senderId) === String(authUserId);
+    const myConfirmed = isSender ? Boolean(sr.senderConfirmedAt) : Boolean(sr.receiverConfirmedAt);
+    const otherConfirmed = isSender ? Boolean(sr.receiverConfirmedAt) : Boolean(sr.senderConfirmedAt);
+    return {
+      swapId: String(sr.id),
+      status: String(sr.status || ''),
+      myConfirmed,
+      otherConfirmed,
+    };
+  }, [authUserId, conversation]);
+
+  useEffect(() => {
+    const onSwapUpdated = (data: { swapId?: number; status?: string }) => {
+      void loadConversations();
+      if (data?.status === 'completed' && swapInfo?.swapId && String(data.swapId) === swapInfo.swapId) {
+        appDialog.success('Exchange Completed', 'Both parties confirmed! Please leave a review.', [
+          {
+            text: 'Leave Review',
+            onPress: () =>
+              router.push({ pathname: '/my-swaps', params: { reviewSwapId: swapInfo.swapId } } as any),
+          },
+        ]);
+      }
+    };
+    const socket = socketService.getSocket();
+    socket?.on('swap-request-updated', onSwapUpdated);
+    return () => {
+      socket?.off('swap-request-updated', onSwapUpdated);
+    };
+  }, [loadConversations, router, swapInfo?.swapId]);
+
+  const handleCompleteExchange = useCallback(async () => {
+    if (!swapInfo?.swapId || isCompletingSwap) return;
+    setIsCompletingSwap(true);
+    try {
+      const updated = await SwapsService.updateSwapStatus(swapInfo.swapId, 'completed');
+      await loadConversations();
+      if (updated?.status === 'completed') {
+        appDialog.success('Exchange Completed', 'Both parties confirmed! Please leave a review.', [
+          {
+            text: 'Leave Review',
+            onPress: () =>
+              router.push({ pathname: '/my-swaps', params: { reviewSwapId: swapInfo.swapId } } as any),
+          },
+        ]);
+      } else {
+        appDialog.info(
+          'Confirmation Recorded',
+          `Waiting for ${participant.name} to confirm exchange completion.`
+        );
+      }
+    } catch (err: any) {
+      appDialog.error('Completion Failed', err?.message || 'Unable to confirm completion.');
+    } finally {
+      setIsCompletingSwap(false);
+    }
+  }, [isCompletingSwap, loadConversations, participant.name, router, swapInfo?.swapId]);
+
+  const handleReportParticipant = useCallback(() => {
+    if (!participant.id) return;
+    const submitReport = async (reason: string) => {
+      try {
+        await apiClient.post('/reports', {
+          reportedType: 'user',
+          reportedId: Number(participant.id),
+          reason,
+        });
+        appDialog.success('Report Submitted', 'Thank you for helping keep ReWearX safe.');
+      } catch (err: any) {
+        appDialog.error('Report Failed', err?.message || 'Unable to submit report.');
+      }
+    };
+    appActionSheet.show({
+      title: `Report ${participant.name}`,
+      subtitle: 'Select a reason',
+      options: [
+        { id: 'harassment', label: 'Harassment or Abuse', icon: 'alert-circle-outline', onPress: () => void submitReport('harassment') },
+        { id: 'scam', label: 'Scam or Fraud', icon: 'warning-outline', onPress: () => void submitReport('scam') },
+        { id: 'spam', label: 'Spam', icon: 'mail-unread-outline', onPress: () => void submitReport('spam') },
+        { id: 'inappropriate_content', label: 'Inappropriate Content', icon: 'eye-off-outline', onPress: () => void submitReport('inappropriate_content') },
+        { id: 'other', label: 'Other', icon: 'ellipsis-horizontal-outline', onPress: () => void submitReport('other') },
+      ],
+    });
+  }, [participant.id, participant.name]);
+
   return {
     conversation,
     participant,
+    swapInfo,
+    isCompletingSwap,
     messages,
     inputText,
     setInputText: handleInputChange,
@@ -244,6 +337,8 @@ export const useMessages = (conversationId: string) => {
     error,
     handleBack,
     handleSendMessage,
+    handleCompleteExchange,
+    handleReportParticipant,
     handleBlockParticipant,
   };
 };

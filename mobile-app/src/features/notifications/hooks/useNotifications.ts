@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/features/auth/store/auth.store';
 import { NotificationItem } from '../types/notifications.types';
 import { NotificationsService } from '../services/notifications.service';
+import { socketService } from '../../../services/socket/socketService';
 
 export const useNotifications = () => {
   const router = useRouter();
@@ -42,6 +43,34 @@ export const useNotifications = () => {
   useEffect(() => {
     loadNotifications();
   }, [loadNotifications]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const handleLiveNotification = (payload: any) => {
+      if (!payload) return;
+      const item: NotificationItem = {
+        id: String(payload.id ?? Date.now()),
+        type: payload.type || 'system',
+        title: payload.title || 'Notification',
+        message: payload.message || '',
+        isRead: false,
+        createdAt: payload.createdAt || new Date().toISOString(),
+        data: payload.data ?? null,
+      };
+      setNotifications((prev) => [item, ...prev.filter((n) => n.id !== item.id)]);
+    };
+    let activeSock: any = null;
+    let mounted = true;
+    socketService.connect().then((sock) => {
+      if (!mounted || !sock) return;
+      activeSock = sock;
+      sock.on('notification', handleLiveNotification);
+    });
+    return () => {
+      mounted = false;
+      activeSock?.off('notification', handleLiveNotification);
+    };
+  }, [isAuthenticated]);
 
   const unreadCount = useMemo(() => {
     return notifications.filter((n) => !n.isRead).length;

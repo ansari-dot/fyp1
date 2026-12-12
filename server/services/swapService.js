@@ -134,6 +134,21 @@ const getSwapById = async (swapId) => {
   return swap;
 };
 
+const emitSwapUpdated = (swap) => {
+  const io = notificationService.getIO();
+  if (!io || !swap) return;
+  const payload = {
+    swapId: swap.id,
+    status: swap.status,
+    senderId: swap.senderId,
+    receiverId: swap.receiverId,
+    senderConfirmedAt: swap.senderConfirmedAt || null,
+    receiverConfirmedAt: swap.receiverConfirmedAt || null,
+  };
+  io.to(`user:${swap.senderId}`).emit('swap-request-updated', payload);
+  io.to(`user:${swap.receiverId}`).emit('swap-request-updated', payload);
+};
+
 const ensureParticipant = (swap, userId) => {
   if (swap.senderId !== userId && swap.receiverId !== userId) {
     throw ApiError.forbidden('You are not a participant in this swap.');
@@ -204,6 +219,7 @@ const acceptSwap = async (swapId, userId) => {
         .catch((err) => logger.error(`Failed to send swap accepted email to ${sender.email}: ${err.message}`));
     }
 
+    emitSwapUpdated(swap);
     return getSwapById(swap.id);
   });
 };
@@ -249,6 +265,7 @@ const rejectSwap = async (swapId, userId) => {
     { swapId: swap.id }
   );
 
+  emitSwapUpdated(swap);
   return getSwapById(swap.id);
 };
 
@@ -274,6 +291,7 @@ const cancelSwap = async (swapId, userId) => {
     { swapId: swap.id }
   );
 
+  emitSwapUpdated(swap);
   return getSwapById(swap.id);
 };
 
@@ -287,8 +305,14 @@ const completeSwap = async (swapId, userId) => {
     }
 
     if (swap.senderId === userId) {
+      if (swap.senderConfirmedAt) {
+        throw ApiError.badRequest('You have already confirmed completion for this swap.');
+      }
       swap.senderConfirmedAt = new Date();
     } else {
+      if (swap.receiverConfirmedAt) {
+        throw ApiError.badRequest('You have already confirmed completion for this swap.');
+      }
       swap.receiverConfirmedAt = new Date();
     }
 
@@ -334,6 +358,7 @@ const completeSwap = async (swapId, userId) => {
         false
       );
     }
+    emitSwapUpdated(swap);
     return getSwapById(swap.id);
   });
 };

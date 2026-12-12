@@ -22,12 +22,16 @@ export const ChatScreen: React.FC = () => {
 
   const {
     participant,
+    swapInfo,
+    isCompletingSwap,
     messages,
     inputText,
     setInputText,
     isPartnerTyping,
     handleBack,
     handleSendMessage,
+    handleCompleteExchange,
+    handleReportParticipant,
     handleBlockParticipant,
   } = useMessages(conversationId);
 
@@ -66,9 +70,18 @@ export const ChatScreen: React.FC = () => {
         },
         {
           id: 'dispute',
-          label: 'Dispute Center',
+          label: 'Dispute Exchange',
           icon: 'shield-checkmark-outline' as const,
-          onPress: () => router.push('/disputes'),
+          onPress: () =>
+            swapInfo?.swapId
+              ? router.push({ pathname: '/create-dispute', params: { swapId: swapInfo.swapId } } as any)
+              : router.push('/disputes'),
+        },
+        {
+          id: 'report',
+          label: 'Report User',
+          icon: 'flag-outline' as const,
+          onPress: handleReportParticipant,
         },
         {
           id: 'block',
@@ -89,6 +102,10 @@ export const ChatScreen: React.FC = () => {
         <ChatHeader
           participant={participant}
           isTyping={isPartnerTyping}
+          swapStatus={swapInfo?.status}
+          myConfirmed={swapInfo?.myConfirmed}
+          isCompletingSwap={isCompletingSwap}
+          onCompleteExchange={handleCompleteExchange}
           onBack={handleBack}
           onPressParticipant={handleOpenProfile}
           onOpenMenu={handleMenu}

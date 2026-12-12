@@ -92,12 +92,24 @@ export default function SwapDetail({ params }: SwapDetailProps) {
   useEffect(() => {
     load();
     const socket = getSocket();
-    const handleUpdate = () => load();
+    const handleUpdate = (data?: { swapId?: number; status?: string }) => {
+      load();
+      if (data?.status === 'completed' && (!data.swapId || String(data.swapId) === String(params.id))) {
+        setShowReview(true);
+      }
+    };
     socket.on('swap-request-updated', handleUpdate);
     return () => {
       socket.off('swap-request-updated', handleUpdate);
     };
   }, [params.id, user]);
+
+  useEffect(() => {
+    const search = new URLSearchParams(window.location.search);
+    if (search.get('review') === '1' && swap?.status === 'completed' && !swap.hasReviewed) {
+      setShowReview(true);
+    }
+  }, [swap?.status, swap?.hasReviewed]);
 
   const timelineSteps = useMemo(() => {
     if (!raw) return [];
@@ -240,6 +252,9 @@ export default function SwapDetail({ params }: SwapDetailProps) {
       setRaw(updated);
       setSwap(adaptSwap(updated, user.id));
       toast(`Swap ${next}.`, 'success');
+      if (next === 'completed' || updated.status === 'completed') {
+        setShowReview(true);
+      }
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Action failed.', 'error');
     } finally {

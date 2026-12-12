@@ -42,4 +42,9 @@ export const usersApi = {
   addAddress: (payload: Omit<ApiAddress, 'id' | 'userId'>) =>
     http.post<ApiAddress>('/users/me/addresses', payload),
   deleteAddress: (id: string | number) => http.delete(`/users/me/addresses/${id}`),
+
+  listBlocked: () => http.get<ApiUser[]>('/users/me/blocked'),
+  block: (id: string | number, reason?: string) =>
+    http.post<{ message: string }>(`/users/${id}/block`, reason ? { reason } : {}),
+  unblock: (id: string | number) => http.delete(`/users/${id}/block`),
 };

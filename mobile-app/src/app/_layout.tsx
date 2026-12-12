@@ -31,7 +31,7 @@ export function resolveNotificationHref(data: Record<string, any> | null | undef
     return { pathname: '/item-detail', params: { id: String(data.itemId) } };
   }
   if (data.swapId || data.swapRequestId) {
-    return '/my-swaps';
+    return { pathname: '/my-swaps', params: { swapId: String(data.swapId || data.swapRequestId) } };
   }
   if (data.screen) {
     const screen = String(data.screen).toLowerCase();

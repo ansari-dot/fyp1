@@ -15,6 +15,10 @@ import { Spacing } from '@/theme/spacing';
 interface ChatHeaderProps {
   participant: Participant;
   isTyping?: boolean;
+  swapStatus?: string;
+  myConfirmed?: boolean;
+  isCompletingSwap?: boolean;
+  onCompleteExchange?: () => void;
   onBack: () => void;
   onPressParticipant?: () => void;
   onOpenMenu?: () => void;
@@ -23,6 +27,10 @@ interface ChatHeaderProps {
 export const ChatHeader: React.FC<ChatHeaderProps> = ({
   participant,
   isTyping = false,
+  swapStatus,
+  myConfirmed = false,
+  isCompletingSwap = false,
+  onCompleteExchange,
   onBack,
   onPressParticipant,
   onOpenMenu,
@@ -74,15 +82,45 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity
-        onPress={onOpenMenu}
-        style={styles.menuButton}
-        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        accessibilityRole="button"
-        accessibilityLabel="Chat options"
-      >
-        <Ionicons name="ellipsis-vertical" size={20} color={Colors.text} />
-      </TouchableOpacity>
+      <View style={styles.rightActions}>
+        {swapStatus === 'completed' ? (
+          <View style={styles.completedPill}>
+            <Ionicons name="checkmark-done-circle" size={14} color={Colors.primary} />
+            <Text style={styles.completedPillText}>Completed</Text>
+          </View>
+        ) : swapStatus === 'accepted' ? (
+          myConfirmed ? (
+            <View style={styles.pendingPill}>
+              <Ionicons name="time-outline" size={14} color="#B45309" />
+              <Text style={styles.pendingPillText}>Pending</Text>
+            </View>
+          ) : (
+            <TouchableOpacity
+              onPress={onCompleteExchange}
+              disabled={isCompletingSwap}
+              style={styles.completeBtn}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Complete Exchange"
+            >
+              <Ionicons name="checkmark-circle-outline" size={15} color="#FFFFFF" />
+              <Text style={styles.completeBtnText}>
+                {isCompletingSwap ? '...' : 'Complete'}
+              </Text>
+            </TouchableOpacity>
+          )
+        ) : null}
+
+        <TouchableOpacity
+          onPress={onOpenMenu}
+          style={styles.menuButton}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel="Chat options"
+        >
+          <Ionicons name="ellipsis-vertical" size={20} color={Colors.text} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -153,6 +191,53 @@ const styles = StyleSheet.create({
   typingStatus: {
     color: Colors.primary,
     fontWeight: Typography.fontWeight.semiBold,
+  },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  completeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  completeBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  pendingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  pendingPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  completedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  completedPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.primary,
   },
   menuButton: {
     padding: Spacing.xs,

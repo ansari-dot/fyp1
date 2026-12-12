@@ -12,12 +12,14 @@ import { UserProfile } from '../types';
 
 interface HomeHeaderProps {
   user: UserProfile;
+  unreadCount?: number;
   onNotificationPress?: () => void;
   onProfilePress?: () => void;
 }
 
 export const HomeHeader: React.FC<HomeHeaderProps> = ({
   user,
+  unreadCount,
   onNotificationPress,
   onProfilePress,
 }) => {
@@ -42,7 +44,13 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
               size={24}
               color={Colors.text}
             />
-            {user.hasUnreadNotifications && <View style={styles.notificationDot} />}
+            {typeof unreadCount === 'number' ? (
+              unreadCount > 0 ? (
+                <View style={styles.notificationDot} />
+              ) : null
+            ) : (
+              user.hasUnreadNotifications && <View style={styles.notificationDot} />
+            )}
           </Pressable>
 
           {/* User Profile Avatar */}

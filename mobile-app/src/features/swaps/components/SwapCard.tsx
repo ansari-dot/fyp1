@@ -21,6 +21,7 @@ interface SwapCardProps {
   onAccept?: (swap: SwapItem) => void;
   onReject?: (swap: SwapItem) => void;
   onComplete?: (swap: SwapItem) => void;
+  onChat?: (swap: SwapItem) => void;
   onReview?: (swap: SwapItem) => void;
 }
 
@@ -31,6 +32,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   onAccept,
   onReject,
   onComplete,
+  onChat,
   onReview,
 }) => {
   const getStatusBadge = () => {
@@ -138,13 +140,23 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
       {swap.status === 'accepted' && (
         <View style={styles.actionsRow}>
+          {onChat && (
+            <TouchableOpacity
+              style={[styles.completeButton, { flex: 1, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.primary }]}
+              onPress={() => onChat(swap)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="chatbubble-outline" size={16} color={Colors.primary} />
+              <Text style={[styles.completeText, { color: Colors.primary }]}>Open in Chat</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
-            style={styles.completeButton}
+            style={[styles.completeButton, { flex: 1 }]}
             onPress={() => onComplete?.(swap)}
             activeOpacity={0.8}
           >
             <Ionicons name="checkmark-done" size={16} color={Colors.textLight} />
-            <Text style={styles.completeText}>Confirm Exchange Complete</Text>
+            <Text style={styles.completeText}>Confirm Complete</Text>
           </TouchableOpacity>
         </View>
       )}

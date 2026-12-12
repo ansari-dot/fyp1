@@ -50,12 +50,14 @@ function relativeTime(iso: string): string {
 }
 
 function navigateFor(n: Notification): string {
-  switch (n.type) {
+  switch (n.type as string) {
     case 'swap_request':
     case 'swap_accepted':
     case 'swap_rejected':
+    case 'swap_cancelled':
     case 'swap_completed':
-      return n.refId ? `/swaps/${n.refId}` : '/profile?tab=history';
+    case 'swap_pending_completion':
+      return n.refId ? `/swaps/${n.refId}` : '/swaps';
     case 'new_message':
       return n.refId ? `/chat/${n.refId}` : '/chat';
     case 'review_received':

@@ -27,6 +27,7 @@ import {
 import { Link, useLocation } from 'wouter';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../contexts/NotificationContext';
 import { notificationsApi, swapsApi, chatApi, savedApi, categoriesApi } from '../../lib/api';
 import { adaptNotification } from '../../lib/api/types';
 import { PAKISTAN_CITIES, type Notification as UINotification } from '../../lib/mockData';
@@ -94,8 +95,28 @@ export default function Navbar() {
   const [isBrowseOpen, setIsBrowseOpen] = useState(false);
 
   // Counters
+  const { unreadCount: liveUnreadCount, latestNotification } = useNotifications();
   const [notifications, setNotifications] = useState<UINotification[]>([]);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
+
+  useEffect(() => {
+    setUnreadNotifs(liveUnreadCount);
+  }, [liveUnreadCount]);
+
+  useEffect(() => {
+    if (!latestNotification) return;
+    setNotifications((prev) => [
+      {
+        id: String(latestNotification.id),
+        type: latestNotification.type as any,
+        title: latestNotification.title,
+        message: latestNotification.message,
+        read: false,
+        createdAt: latestNotification.createdAt,
+      },
+      ...prev.filter((n) => n.id !== String(latestNotification.id)),
+    ].slice(0, 8));
+  }, [latestNotification]);
   const [unreadChats, setUnreadChats] = useState(0);
   const [pendingSwaps, setPendingSwaps] = useState(0);
   const [savedCount, setSavedCount] = useState(0);

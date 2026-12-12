@@ -4,12 +4,14 @@ const { Notification, User } = require('../models');
 const ApiError = require('../utils/ApiError');
 const emailService = require('./emailService');
 const pushNotificationService = require('./pushNotificationService');
+const webPushService = require('./webPushService');
 const logger = require('../utils/logger');
 
 let ioRef = null;
 const setIO = (io) => {
   ioRef = io;
 };
+const getIO = () => ioRef;
 
 const NOTIFICATION_TYPES = {
   SWAP_REQUEST: 'swap_request',
@@ -52,6 +54,15 @@ const createNotification = async (userId, type, title, message, data = null, sen
       createdAt: notification.createdAt,
     });
   }
+
+  // Self-hosted Web Push (works when browser tab is closed / phone is locked)
+  webPushService.sendToUser(userId, {
+    id: notification.id,
+    type,
+    title,
+    message,
+    data,
+  }).catch((err) => logger.warn(`[WebPush] Async send error: ${err.message}`));
 
   // Email for critical events
   if (sendEmail && EMAIL_NOTIFICATION_TYPES.has(type)) {
@@ -152,6 +163,7 @@ const safeParse = (str) => {
 
 module.exports = {
   setIO,
+  getIO,
   createNotification,
   getNotifications,
   markAsRead,

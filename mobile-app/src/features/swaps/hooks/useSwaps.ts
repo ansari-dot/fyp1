@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { appActionSheet, appDialog } from '@/components/OverlayProvider';
 import { ActionSheetOption } from '@/components/ActionBottomSheet';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { socketService } from '@/services/socket/socketService';
 import { useAuthStore } from '@/features/auth/store/auth.store';
 import { SwapItem, SwapStatus } from '../types/swaps.types';
 import { SwapsService } from '../services/swaps.service';
 
 export const useSwaps = () => {
   const router = useRouter();
+  const { swapId, reviewSwapId } = useLocalSearchParams<{ swapId?: string; reviewSwapId?: string }>();
   const authUser = useAuthStore((s) => s.user);
   const [activeStatus, setActiveStatus] = useState<SwapStatus>('all');
   const [swaps, setSwaps] = useState<SwapItem[]>([]);
@@ -16,6 +18,7 @@ export const useSwaps = () => {
   const [isMutating, setIsMutating] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedSwap, setSelectedSwap] = useState<SwapItem | null>(null);
+  const [confirmedSwap, setConfirmedSwap] = useState<(SwapItem & { conversationId?: string | number }) | null>(null);
   const [reviewModalSwap, setReviewModalSwap] = useState<SwapItem | null>(null);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -63,12 +66,13 @@ export const useSwaps = () => {
       if (isMutating) return;
       setIsMutating(true);
       try {
-        await SwapsService.updateSwapStatus(swap.id, 'accepted');
+        const updated = await SwapsService.updateSwapStatus(swap.id, 'accepted');
         await loadSwaps(true);
-        appDialog.success(
-          'Swap Accepted',
-          `You accepted the trade request with ${swap.senderName}. Chat is now unlocked!`
-        );
+        setConfirmedSwap({
+          ...swap,
+          status: 'accepted',
+          conversationId: (updated as any)?.conversationId,
+        });
       } catch (err: any) {
         appDialog.error('Accept Failed', err?.message || 'Unable to accept swap request.');
       } finally {
@@ -137,6 +141,10 @@ export const useSwaps = () => {
         await loadSwaps(true);
         if (updated?.status === 'completed') {
           appDialog.success('Swap Completed', `Trade with ${swap.senderName} is now complete!`);
+          if (!swap.hasReviewed && swap.counterpartyId) {
+            setReviewError(null);
+            setReviewModalSwap({ ...swap, status: 'completed' });
+          }
         } else {
           appDialog.info(
             'Confirmation Recorded',
@@ -279,10 +287,54 @@ export const useSwaps = () => {
     [handleCancelSwap, handleOpenDispute, handlePartnerPress, openReviewModal, router]
   );
 
+  useEffect(() => {
+    const onSwapUpdated = () => {
+      void loadSwaps(true);
+    };
+    const socket = socketService.getSocket();
+    socket?.on('swap-request-updated', onSwapUpdated);
+    return () => {
+      socket?.off('swap-request-updated', onSwapUpdated);
+    };
+  }, [loadSwaps]);
+
+  useEffect(() => {
+    if (swapId && activeStatus !== 'all') {
+      setActiveStatus('all');
+    }
+  }, [swapId]);
+
+  useEffect(() => {
+    if (!reviewSwapId || swaps.length === 0) return;
+    const match = swaps.find((s) => String(s.id) === String(reviewSwapId));
+    if (match && match.status === 'completed' && !match.hasReviewed && match.counterpartyId) {
+      setReviewError(null);
+      setReviewModalSwap(match);
+    }
+  }, [reviewSwapId, swaps]);
+
+  const closeConfirmedSwap = useCallback(() => {
+    setConfirmedSwap(null);
+  }, []);
+
+  const openChatForConfirmedSwap = useCallback(() => {
+    const convId = confirmedSwap?.conversationId;
+    setConfirmedSwap(null);
+    if (convId) {
+      router.push({ pathname: '/conversation', params: { id: String(convId) } } as any);
+    } else {
+      router.push('/chat');
+    }
+  }, [confirmedSwap, router]);
+
   return {
     activeStatus,
     setActiveStatus,
     swaps,
+    highlightedSwapId: swapId ? String(swapId) : null,
+    confirmedSwap,
+    closeConfirmedSwap,
+    openChatForConfirmedSwap,
     isLoading,
     isRefreshing,
     error,

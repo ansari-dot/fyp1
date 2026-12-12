@@ -205,6 +205,26 @@ export default function Profile({ params, isPublic = false }: ProfileProps) {
   const [showEdit, setShowEdit] = useState(false);
   const [showEditPrefs, setShowEditPrefs] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const [isOnline, setIsOnline] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const socket = getSocket();
+    const targetId = String(user.id);
+    const onPresenceUpdate = (data: { userId: number; online: boolean }) => {
+      if (String(data.userId) === targetId) {
+        setIsOnline(Boolean(data.online));
+      }
+    };
+    socket.on('presence:update', onPresenceUpdate);
+    socket.emit('presence:get', { userIds: [Number(targetId)] }, (res?: { states?: { userId: number; online: boolean }[] }) => {
+      const match = res?.states?.find((s) => String(s.userId) === targetId);
+      if (match) setIsOnline(Boolean(match.online));
+    });
+    return () => {
+      socket.off('presence:update', onPresenceUpdate);
+    };
+  }, [user?.id]);
 
   // Item deletion state
   const [itemToDelete, setItemToDelete] = useState<UIItem | null>(null);
@@ -635,9 +655,21 @@ export default function Profile({ params, isPublic = false }: ProfileProps) {
 
               {/* Name & Joined */}
               <div className="pt-1">
-                <h1 className="font-headings text-2xl sm:text-3xl font-bold text-[#1E1B18]">
-                  {user.name}
-                </h1>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h1 className="font-headings text-2xl sm:text-3xl font-bold text-[#1E1B18]">
+                    {user.name}
+                  </h1>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                      isOnline
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-stone-100 text-stone-600'
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-stone-400'}`} />
+                    {isOnline ? 'Online' : 'Offline'}
+                  </span>
+                </div>
                 <div className="flex items-center gap-3 text-xs text-[#7D7265] mt-1 font-medium flex-wrap">
                   <div className="flex items-center gap-1.5">
                     <Calendar size={13} className="text-[#7D7265]" />

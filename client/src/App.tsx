@@ -29,13 +29,15 @@ import Recommendations from './pages/Recommendations';
 import Settings from './pages/Settings';
 import NotFound from './pages/NotFound';
 import { ToastProvider } from './contexts/ToastContext';
+import { NotificationProvider } from './contexts/NotificationContext';
 import { AuthProvider } from './contexts/AuthContext';
 
 export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
-        <MainLayout>
+        <NotificationProvider>
+          <MainLayout>
           <Switch>
             {/* Public / landing */}
             <Route path="/" component={Home} />
@@ -87,7 +89,8 @@ export default function App() {
             {/* Catch-all */}
             <Route component={NotFound} />
           </Switch>
-        </MainLayout>
+          </MainLayout>
+        </NotificationProvider>
       </ToastProvider>
     </AuthProvider>
   );

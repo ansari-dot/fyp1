@@ -71,6 +71,19 @@ function formatSectionAndTimeAgo(createdAt?: string): {
   return { timeAgo, section };
 }
 
+function resolveTargetRoute(type: string, parsedData: Record<string, any> | null): string {
+  if (parsedData?.route) return String(parsedData.route);
+  const swapId = parsedData?.swapId ?? parsedData?.swapRequestId;
+  if (swapId) return `/my-swaps?swapId=${String(swapId)}`;
+  if (parsedData?.conversationId) return `/conversation?id=${String(parsedData.conversationId)}`;
+  if (parsedData?.disputeId) return `/dispute-detail?id=${String(parsedData.disputeId)}`;
+  if (parsedData?.itemId) return `/item-detail?id=${String(parsedData.itemId)}`;
+  if (type.startsWith('swap_')) return '/my-swaps';
+  if (type === 'new_message') return '/chat';
+  if (type === 'review_received') return '/profile';
+  return '/notifications';
+}
+
 export class NotificationsService {
   public static async getNotifications(): Promise<NotificationItem[]> {
     const data = await apiClient.get<any[]>('/notifications');
@@ -89,7 +102,7 @@ export class NotificationsService {
         timeAgo,
         section,
         isRead: Boolean(item.isRead),
-        targetRoute: parsedData?.route || '/notifications',
+        targetRoute: resolveTargetRoute(String(item.type || ''), parsedData),
       };
     });
   }
