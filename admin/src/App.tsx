@@ -18,7 +18,7 @@ function ProtectedShell() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 size={28} className="animate-spin text-primary/40" />
+        <Loader2 size={24} className="animate-spin text-muted-foreground" aria-label="Loading" />
       </div>
     );
   }
@@ -37,8 +37,8 @@ function ProtectedShell() {
         <Route path="/hero-section" component={HeroSection} />
         <Route>
           <div className="text-center py-20">
-            <h2 className="font-headings text-3xl font-bold text-primary">Page not found</h2>
-            <p className="text-muted-foreground mt-2">The admin route you requested doesn't exist.</p>
+            <h2 className="text-lg font-semibold text-primary">Page not found</h2>
+            <p className="text-sm text-muted-foreground mt-1">The admin page you requested doesn't exist.</p>
           </div>
         </Route>
       </Switch>
@@ -51,7 +51,7 @@ function LoginGate() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 size={28} className="animate-spin text-primary/40" />
+        <Loader2 size={24} className="animate-spin text-muted-foreground" aria-label="Loading" />
       </div>
     );
   }

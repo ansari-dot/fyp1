@@ -1,15 +1,27 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
+
+const SIZES = {
+  sm: 'max-w-md',
+  md: 'max-w-xl',
+  lg: 'max-w-2xl',
+} as const;
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  description?: string;
   children: ReactNode;
+  /** Sticky footer, usually Cancel / Confirm buttons. */
+  footer?: ReactNode;
+  size?: keyof typeof SIZES;
 }
 
-export default function Modal({ isOpen, onClose, title, children }: ModalProps) {
+export default function Modal({ isOpen, onClose, title, description, children, footer, size = 'sm' }: ModalProps) {
+  const titleId = useId();
+
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     if (isOpen) {
@@ -29,26 +41,43 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-primary/50 backdrop-blur-sm"
+          transition={{ duration: 0.15 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-primary/40"
           onClick={onClose}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.15 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-surface rounded-3xl shadow-2xl border border-border max-w-md w-full"
+            className={`bg-surface rounded-xl shadow-xl border border-border w-full ${SIZES[size]} max-h-[90vh] flex flex-col`}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="font-headings text-xl font-bold text-primary">{title}</h2>
+            <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-border">
+              <div className="min-w-0">
+                <h2 id={titleId} className="text-base font-semibold text-primary">
+                  {title}
+                </h2>
+                {description && <p className="text-sm text-muted-foreground mt-0.5">{description}</p>}
+              </div>
               <button
+                type="button"
                 onClick={onClose}
-                className="w-9 h-9 rounded-full hover:bg-muted/40 flex items-center justify-center text-primary/60"
+                aria-label="Close dialog"
+                className="w-8 h-8 -mr-1 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
-            <div className="p-6">{children}</div>
+            <div className="p-5 overflow-y-auto">{children}</div>
+            {footer && (
+              <div className="px-5 py-3.5 border-t border-border bg-subtle rounded-b-xl flex justify-end gap-2">
+                {footer}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}

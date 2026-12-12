@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, ReactNode, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle, XCircle, Info } from 'lucide-react';
+import { CheckCircle2, XCircle, Info } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -17,6 +17,12 @@ export function useToast() {
   return ctx;
 }
 
+const STYLES: Record<ToastType, { icon: ReactNode; className: string }> = {
+  success: { icon: <CheckCircle2 size={16} className="text-emerald-600" />, className: 'border-emerald-200' },
+  error: { icon: <XCircle size={16} className="text-red-600" />, className: 'border-red-200' },
+  info: { icon: <Info size={16} className="text-sky-600" />, className: 'border-border' },
+};
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<{ id: number; msg: string; type: ToastType }[]>([]);
   const toast = useCallback((msg: string, type: ToastType = 'success') => {
@@ -28,26 +34,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ toast, showToast: toast }}>
       {children}
-      <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-3 pointer-events-none">
+      <div
+        aria-live="polite"
+        className="fixed bottom-4 right-4 left-4 sm:left-auto z-[100] flex flex-col items-end gap-2 pointer-events-none"
+      >
         <AnimatePresence>
           {items.map((t) => (
             <motion.div
               key={t.id}
-              initial={{ opacity: 0, y: 16, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.95 }}
-              className={`pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-xl border shadow-lg min-w-[280px] backdrop-blur ${
-                t.type === 'success'
-                  ? 'bg-accent/10 border-accent/30 text-accent'
-                  : t.type === 'error'
-                  ? 'bg-red-500/10 border-red-500/30 text-red-600'
-                  : 'bg-surface border-border text-primary'
-              }`}
+              role={t.type === 'error' ? 'alert' : 'status'}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.15 }}
+              className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-lg border bg-surface shadow-lg w-full sm:w-auto sm:min-w-[280px] max-w-sm ${STYLES[t.type].className}`}
             >
-              {t.type === 'success' && <CheckCircle size={18} />}
-              {t.type === 'error' && <XCircle size={18} />}
-              {t.type === 'info' && <Info size={18} />}
-              <span className="text-sm font-bold">{t.msg}</span>
+              {STYLES[t.type].icon}
+              <span className="text-sm font-medium text-primary">{t.msg}</span>
             </motion.div>
           ))}
         </AnimatePresence>
