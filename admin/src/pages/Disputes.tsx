@@ -1,18 +1,25 @@
 import { useState, useEffect } from 'react';
-import { 
-  ShieldAlert, 
-  CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
-  Eye, 
-  Loader2, 
-  ExternalLink,
-  MessageSquare,
-  FileImage,
-  Scale
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, XCircle, Scale, FileImage } from 'lucide-react';
 import { adminApi } from '../lib/api';
 import { ExpandableText } from '../components/ExpandableText';
+import Card from '../components/Card';
+import Modal from '../components/Modal';
+import { useToast } from '../components/Toast';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  LoadingState,
+  SegmentedControl,
+  Table,
+  Td,
+  Th,
+  Toolbar,
+  inputClass,
+  rowClass,
+  textareaClass,
+  type BadgeTone,
+} from '../components/ui';
 
 interface DisputeItem {
   id: number;
@@ -33,10 +40,71 @@ interface DisputeItem {
   evidences?: { id: number; url: string; caption?: string; uploader?: { name: string } }[];
 }
 
+type StatusFilter = 'all' | 'opened' | 'resolved_cancel_swap' | 'resolved_dismissed';
+
+const STATUS_META: Record<string, { label: string; tone: BadgeTone; icon: typeof Scale }> = {
+  opened: { label: 'Opened', tone: 'warning', icon: AlertTriangle },
+  under_review: { label: 'Under review', tone: 'info', icon: Scale },
+  resolved_cancel_swap: { label: 'Swap cancelled', tone: 'success', icon: CheckCircle2 },
+  resolved_dismissed: { label: 'Dismissed', tone: 'neutral', icon: XCircle },
+  resolved_warning_issued: { label: 'Warning issued', tone: 'accent', icon: AlertTriangle },
+  resolved_block_user: { label: 'User blocked', tone: 'danger', icon: XCircle },
+};
+
+const VERDICTS = [
+  {
+    value: 'resolved_cancel_swap',
+    title: 'Cancel swap and order refund/return',
+    description: 'Cancels the swap transaction and flags the offender account.',
+  },
+  {
+    value: 'resolved_block_user',
+    title: 'Block user account and cancel swap',
+    description: 'Permanently suspends the offending user account and cancels the swap.',
+  },
+  {
+    value: 'resolved_warning_issued',
+    title: 'Issue formal platform warning',
+    description: 'Sends an official warning notification to the respondent.',
+  },
+  {
+    value: 'resolved_dismissed',
+    title: 'Dismiss dispute (unfounded claim)',
+    description: 'Rejects the claim and closes the case.',
+  },
+];
+
+function DisputeStatus({ status }: { status: string }) {
+  const meta = STATUS_META[status];
+  if (!meta) return <Badge>{status}</Badge>;
+  const Icon = meta.icon;
+  return (
+    <Badge tone={meta.tone} icon={<Icon size={12} />}>
+      {meta.label}
+    </Badge>
+  );
+}
+
+const formatReason = (reason: string) => {
+  const text = reason.replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+function Party({ label, person }: { label: string; person?: { name: string; email: string } }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm font-medium text-primary truncate">{person?.name ?? '—'}</p>
+      <p className="text-xs text-muted-foreground truncate">{person?.email}</p>
+    </div>
+  );
+}
+
 export default function Disputes() {
+  const { toast } = useToast();
   const [disputes, setDisputes] = useState<DisputeItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<StatusFilter>('all');
   const [selectedDispute, setSelectedDispute] = useState<DisputeItem | null>(null);
 
   // Tribunal modal resolution state
@@ -48,6 +116,7 @@ export default function Disputes() {
 
   useEffect(() => {
     fetchDisputes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterStatus]);
 
   const fetchDisputes = async () => {
@@ -59,6 +128,7 @@ export default function Disputes() {
       setDisputes(res.items || []);
     } catch (err) {
       console.error('Failed to fetch disputes:', err);
+      toast(err instanceof Error ? err.message : 'Failed to load disputes.', 'error');
     } finally {
       setLoading(false);
     }
@@ -80,418 +150,294 @@ export default function Disputes() {
         resolutionNotes: resolutionNotes || 'Admin tribunal arbitration decision finalized.',
         blockUserId,
       });
+      toast(`Decision recorded for dispute #${selectedDispute.id}.`, 'success');
       setSelectedDispute(null);
       setResolutionNotes('');
       fetchDisputes();
     } catch (err) {
       console.error('Resolution failed:', err);
+      toast(err instanceof Error ? err.message : 'Failed to record decision.', 'error');
     } finally {
       setResolving(false);
     }
   };
 
-  const formatReason = (reason: string) => {
-    return reason.replace(/_/g, ' ').toUpperCase();
+  const openCase = (dispute: DisputeItem) => {
+    setSelectedDispute(dispute);
+    setResolutionNotes(dispute.resolutionNotes || '');
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'opened':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
-            <AlertTriangle size={12} /> OPENED
-          </span>
-        );
-      case 'under_review':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
-            <Scale size={12} /> UNDER TRIBUNAL REVIEW
-          </span>
-        );
-      case 'resolved_cancel_swap':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
-            <CheckCircle2 size={12} /> SWAP CANCELLED & REFUNDED
-          </span>
-        );
-      case 'resolved_dismissed':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-gray-100 text-gray-700 text-xs font-bold border border-gray-300">
-            <XCircle size={12} /> DISMISSED
-          </span>
-        );
-      case 'resolved_warning_issued':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200">
-            <AlertTriangle size={12} /> WARNING ISSUED
-          </span>
-        );
-      case 'resolved_block_user':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 text-xs font-bold border border-rose-200">
-            <XCircle size={12} /> USER BLOCKED & SWAP CANCELLED
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-gray-50 text-gray-700 text-xs font-bold">
-            {status}
-          </span>
-        );
-    }
-  };
+  const isOpenCase =
+    selectedDispute && (selectedDispute.status === 'opened' || selectedDispute.status === 'under_review');
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
-      
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E9E4DB] pb-5">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#2E4D3A] mb-1">
-            <ShieldAlert size={15} />
-            <span>Dispute & Arbitration Portal</span>
-          </div>
-          <h1 className="font-headings text-2xl sm:text-3xl font-bold text-[#1E1B18]">
-            Dispute Tribunal Console
-          </h1>
-          <p className="text-xs sm:text-sm text-[#7D7265] mt-0.5">
-            Review user claims, inspect photo proof, and issue binding resolutions.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <Toolbar>
+        <SegmentedControl<StatusFilter>
+          label="Filter disputes by status"
+          value={filterStatus}
+          onChange={setFilterStatus}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'opened', label: 'Opened' },
+            { value: 'resolved_cancel_swap', label: 'Swap cancelled' },
+            { value: 'resolved_dismissed', label: 'Dismissed' },
+          ]}
+        />
+      </Toolbar>
 
-        {/* Filter Tabs */}
-        <div className="flex items-center gap-1.5 bg-[#F4EAE1]/60 p-1.5 rounded-xl border border-[#E9E4DB]">
-          {['all', 'opened', 'resolved_cancel_swap', 'resolved_dismissed'].map((st) => (
-            <button
-              key={st}
-              onClick={() => setFilterStatus(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${
-                filterStatus === st
-                  ? 'bg-white text-[#1E1B18] shadow-xs'
-                  : 'text-[#7D7265] hover:text-[#1E1B18]'
-              }`}
-            >
-              {st === 'all' ? 'All' : st.replace('resolved_', '').replace('_', ' ')}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Disputes Cards List */}
-      {loading ? (
-        <div className="py-20 flex justify-center text-[#7D7265]">
-          <Loader2 size={32} className="animate-spin text-[#2E4D3A]" />
-        </div>
-      ) : disputes.length === 0 ? (
-        <div className="bg-white border border-[#E9E4DB] rounded-2xl p-12 text-center text-[#7D7265]">
-          <ShieldAlert size={36} className="mx-auto mb-3 text-[#2E4D3A]/40" />
-          <h3 className="font-headings font-bold text-base text-[#1E1B18]">No Disputes Found</h3>
-          <p className="text-xs mt-1">There are no active or historical disputes matching this filter.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {disputes.map((dispute) => (
-            <div
-              key={dispute.id}
-              className="bg-white rounded-2xl border border-[#E9E4DB] p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
-            >
-              <div className="space-y-4">
-                
-                {/* Status & ID */}
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E9E4DB]">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#7D7265]">
-                      Dispute #{dispute.id} • Swap #{dispute.swapRequestId}
-                    </span>
-                    <h3 className="font-headings font-bold text-sm text-[#1E1B18] mt-0.5">
-                      {formatReason(dispute.reason)}
-                    </h3>
-                  </div>
-                  {getStatusBadge(dispute.status)}
-                </div>
-
-                {/* Parties Involved */}
-                <div className="grid grid-cols-2 gap-3 bg-[#FBF9F4] p-3 rounded-xl border border-[#E9E4DB]/60 text-xs">
-                  <div>
-                    <span className="text-[10px] font-bold text-[#7D7265] uppercase block">Initiator (Claimant)</span>
-                    <span className="font-bold text-[#1E1B18] truncate block">{dispute.initiator?.name}</span>
-                    <span className="text-[10px] text-[#7D7265] truncate block">{dispute.initiator?.email}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-[#7D7265] uppercase block">Respondent (Accused)</span>
-                    <span className="font-bold text-[#1E1B18] truncate block">{dispute.respondent?.name}</span>
-                    <span className="text-[10px] text-[#7D7265] truncate block">{dispute.respondent?.email}</span>
-                  </div>
-                </div>
-
-                {/* Claim Statement */}
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#7D7265] block mb-1">
-                    Claim Description:
-                  </span>
-                  <div className="bg-[#F4EAE1]/30 p-3 rounded-xl border border-[#E9E4DB]/40">
+      <Card flush>
+        {loading ? (
+          <LoadingState label="Loading disputes…" />
+        ) : disputes.length === 0 ? (
+          <EmptyState
+            icon={<Scale size={18} />}
+            title="No disputes found"
+            description="There are no active or historical disputes matching this filter."
+          />
+        ) : (
+          <Table minWidth={1000}>
+            <thead>
+              <tr>
+                <Th>Case</Th>
+                <Th className="w-[30%]">Claim</Th>
+                <Th>Initiator</Th>
+                <Th>Respondent</Th>
+                <Th align="center">Evidence</Th>
+                <Th>Status</Th>
+                <Th align="right">
+                  <span className="sr-only">Actions</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {disputes.map((d) => (
+                <tr key={d.id} className={`${rowClass} align-top`}>
+                  <Td className="whitespace-nowrap">
+                    <p className="font-medium text-primary">#{d.id}</p>
+                    <p className="text-xs text-muted-foreground">Swap #{d.swapRequestId}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{d.createdAt.slice(0, 10)}</p>
+                  </Td>
+                  <Td>
+                    <p className="font-medium text-primary">{formatReason(d.reason)}</p>
                     <ExpandableText
-                      text={dispute.description}
-                      previewLines={3}
-                      collapseThresholdChars={140}
-                      className="text-xs text-[#1E1B18]"
+                      text={d.description}
+                      previewLines={2}
+                      collapseThresholdChars={110}
+                      className="text-sm text-muted-foreground"
                     />
-                  </div>
+                  </Td>
+                  <Td className="max-w-[180px]">
+                    <p className="font-medium text-primary truncate">{d.initiator?.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{d.initiator?.email}</p>
+                  </Td>
+                  <Td className="max-w-[180px]">
+                    <p className="font-medium text-primary truncate">{d.respondent?.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{d.respondent?.email}</p>
+                  </Td>
+                  <Td align="center">
+                    {d.evidences && d.evidences.length > 0 ? (
+                      <span className="inline-flex items-center gap-1 text-sm text-primary tabular-nums">
+                        <FileImage size={14} className="text-muted-foreground" />
+                        {d.evidences.length}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </Td>
+                  <Td>
+                    <DisputeStatus status={d.status} />
+                  </Td>
+                  <Td align="right">
+                    <Button
+                      size="sm"
+                      variant={d.status === 'opened' ? 'primary' : 'secondary'}
+                      icon={<Scale size={13} />}
+                      onClick={() => openCase(d)}
+                    >
+                      {d.status === 'opened' ? 'Arbitrate' : 'View decision'}
+                    </Button>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
+
+      {/* Arbitration modal */}
+      <Modal
+        size="lg"
+        isOpen={!!selectedDispute}
+        onClose={() => !resolving && setSelectedDispute(null)}
+        title={selectedDispute ? `Dispute #${selectedDispute.id}: ${formatReason(selectedDispute.reason)}` : ''}
+        description={selectedDispute ? `Swap #${selectedDispute.swapRequestId} · opened ${selectedDispute.createdAt.slice(0, 10)}` : undefined}
+        footer={
+          isOpenCase ? (
+            <>
+              <Button disabled={resolving} onClick={() => setSelectedDispute(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" loading={resolving} onClick={handleFinalizeResolution}>
+                Finalize verdict
+              </Button>
+            </>
+          ) : (
+            <Button onClick={() => setSelectedDispute(null)}>Close</Button>
+          )
+        }
+      >
+        {selectedDispute && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <DisputeStatus status={selectedDispute.status} />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4 p-4 rounded-lg bg-subtle border border-border">
+              <Party label="Initiator (claimant)" person={selectedDispute.initiator} />
+              <Party label="Respondent" person={selectedDispute.respondent} />
+            </div>
+
+            <section>
+              <h3 className="text-sm font-medium text-primary mb-1.5">Claim description</h3>
+              <ExpandableText
+                text={selectedDispute.description}
+                previewLines={4}
+                collapseThresholdChars={300}
+                className="text-sm text-primary/80"
+              />
+            </section>
+
+            <section className="grid sm:grid-cols-2 gap-4">
+              {[
+                { label: `Item offered (${selectedDispute.initiator?.name ?? '—'})`, item: selectedDispute.swapRequest?.senderItem },
+                { label: `Item requested (${selectedDispute.respondent?.name ?? '—'})`, item: selectedDispute.swapRequest?.receiverItem },
+              ].map(({ label, item }) => (
+                <div key={label} className="p-3 rounded-lg border border-border">
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="text-sm font-medium text-primary mt-0.5">{item?.title || 'Clothing item'}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Size: {item?.size ?? '—'} · Condition: {item?.condition ?? '—'}
+                  </p>
                 </div>
+              ))}
+            </section>
 
-                {/* Photo Proof Thumbnails */}
-                {dispute.evidences && dispute.evidences.length > 0 && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#7D7265] block mb-1.5 flex items-center gap-1">
-                      <FileImage size={11} /> Photo Proof ({dispute.evidences.length} Attached)
-                    </span>
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                      {dispute.evidences.map((ev) => (
-                        <img
-                          key={ev.id}
-                          src={ev.url}
-                          alt="Evidence"
-                          onClick={() => setZoomImage(ev.url)}
-                          className="w-14 h-14 rounded-lg object-cover border border-[#E9E4DB] cursor-pointer hover:scale-105 transition-transform"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-              </div>
-
-              {/* Action Button */}
-              <div className="pt-4 mt-4 border-t border-[#E9E4DB] flex items-center justify-between">
-                <span className="text-[10px] text-[#7D7265]">
-                  Opened: {dispute.createdAt.slice(0, 10)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDispute(dispute);
-                    setResolutionNotes(dispute.resolutionNotes || '');
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#2E4D3A] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#1E1B18] transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <Scale size={13} />
-                  <span>{dispute.status === 'opened' ? 'Arbitrate Case' : 'View Decision'}</span>
-                </button>
-              </div>
-
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ── TRIBUNAL RESOLUTION MODAL ── */}
-      {selectedDispute && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-[#E9E4DB] space-y-6 max-h-[90vh] overflow-y-auto">
-            
-            <div className="flex items-center justify-between border-b border-[#E9E4DB] pb-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#2E4D3A] flex items-center gap-1">
-                  <Scale size={13} /> Admin Tribunal Arbitration Panel
-                </span>
-                <h2 className="font-headings text-xl font-bold text-[#1E1B18]">
-                  Case #{selectedDispute.id}: {formatReason(selectedDispute.reason)}
-                </h2>
-              </div>
-              <button
-                onClick={() => setSelectedDispute(null)}
-                className="w-8 h-8 rounded-full bg-[#F4EAE1] text-[#1E1B18] flex items-center justify-center hover:bg-[#E9E4DB]"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Swap Items Comparison */}
-            <div className="grid grid-cols-2 gap-4 bg-[#FBF9F4] p-4 rounded-2xl border border-[#E9E4DB]">
-              <div>
-                <span className="text-[10px] font-bold text-[#7D7265] uppercase block mb-1">
-                  Item Offered ({selectedDispute.initiator?.name})
-                </span>
-                <p className="text-xs font-bold text-[#1E1B18]">
-                  {selectedDispute.swapRequest?.senderItem?.title || 'Clothing Item'}
-                </p>
-                <span className="text-[11px] text-[#7D7265]">
-                  Size: {selectedDispute.swapRequest?.senderItem?.size} • Condition: {selectedDispute.swapRequest?.senderItem?.condition}
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] font-bold text-[#7D7265] uppercase block mb-1">
-                  Item Requested ({selectedDispute.respondent?.name})
-                </span>
-                <p className="text-xs font-bold text-[#1E1B18]">
-                  {selectedDispute.swapRequest?.receiverItem?.title || 'Clothing Item'}
-                </p>
-                <span className="text-[11px] text-[#7D7265]">
-                  Size: {selectedDispute.swapRequest?.receiverItem?.size} • Condition: {selectedDispute.swapRequest?.receiverItem?.condition}
-                </span>
-              </div>
-            </div>
-
-            {/* Photo Proof Gallery */}
             {selectedDispute.evidences && selectedDispute.evidences.length > 0 && (
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#1E1B18] block mb-2">
-                  Uploaded Photo Evidence:
-                </span>
+              <section>
+                <h3 className="text-sm font-medium text-primary mb-2">
+                  Photo evidence ({selectedDispute.evidences.length})
+                </h3>
                 <div className="grid grid-cols-4 gap-2">
                   {selectedDispute.evidences.map((ev) => (
-                    <img
+                    <button
                       key={ev.id}
-                      src={ev.url}
-                      alt="Proof"
+                      type="button"
                       onClick={() => setZoomImage(ev.url)}
-                      className="w-full aspect-square rounded-xl object-cover border border-[#E9E4DB] cursor-pointer hover:opacity-90"
-                    />
+                      aria-label="Enlarge evidence photo"
+                      className="rounded-lg overflow-hidden border border-border cursor-zoom-in"
+                    >
+                      <img src={ev.url} alt={ev.caption || 'Evidence'} className="w-full aspect-square object-cover" />
+                    </button>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* Verdict Options */}
-            {selectedDispute.status === 'opened' || selectedDispute.status === 'under_review' ? (
-              <div className="space-y-4 pt-2 border-t border-[#E9E4DB]">
-                <label className="text-xs font-bold uppercase tracking-wider text-[#1E1B18] block">
-                  Select Tribunal Binding Decision:
-                </label>
-                <div className="space-y-2">
-                  <label className="flex items-center gap-3 p-3 rounded-xl border border-[#E9E4DB] bg-[#FBF9F4] cursor-pointer hover:bg-emerald-50/50">
-                    <input
-                      type="radio"
-                      name="verdict"
-                      value="resolved_cancel_swap"
-                      checked={verdictStatus === 'resolved_cancel_swap'}
-                      onChange={(e) => setVerdictStatus(e.target.value)}
-                      className="accent-[#2E4D3A]"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-[#1E1B18] block">Cancel Swap & Order Refund/Return</span>
-                      <span className="text-[11px] text-[#7D7265]">Cancels the swap transaction and flags offender account.</span>
-                    </div>
-                  </label>
+            {isOpenCase ? (
+              <section className="space-y-4 pt-4 border-t border-border">
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium text-primary mb-2">Decision</legend>
+                  {VERDICTS.map((v) => {
+                    const checked = verdictStatus === v.value;
+                    const danger = v.value === 'resolved_block_user';
+                    return (
+                      <div key={v.value}>
+                        <label
+                          className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                            checked
+                              ? danger
+                                ? 'border-red-300 bg-red-50/60'
+                                : 'border-accent/40 bg-accent-soft/60'
+                              : 'border-border hover:bg-subtle'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="verdict"
+                            value={v.value}
+                            checked={checked}
+                            onChange={(e) => setVerdictStatus(e.target.value)}
+                            className={`mt-0.5 ${danger ? 'accent-red-600' : 'accent-[#2e4d3a]'}`}
+                          />
+                          <span>
+                            <span className={`block text-sm font-medium ${danger ? 'text-red-800' : 'text-primary'}`}>
+                              {v.title}
+                            </span>
+                            <span className="block text-xs text-muted-foreground mt-0.5">{v.description}</span>
+                          </span>
+                        </label>
+                        {danger && checked && (
+                          <div className="pl-9 pt-2">
+                            <label htmlFor="block-target" className="block text-xs font-medium text-primary mb-1">
+                              User to block
+                            </label>
+                            <select
+                              id="block-target"
+                              value={targetBlockUser}
+                              onChange={(e) => setTargetBlockUser(e.target.value as 'respondent' | 'initiator')}
+                              className={inputClass}
+                            >
+                              <option value="respondent">
+                                Respondent: {selectedDispute.respondent?.name} ({selectedDispute.respondent?.email})
+                              </option>
+                              <option value="initiator">
+                                Initiator: {selectedDispute.initiator?.name} ({selectedDispute.initiator?.email})
+                              </option>
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </fieldset>
 
-                  <label className="flex items-center gap-3 p-3 rounded-xl border border-rose-200 bg-rose-50/40 cursor-pointer hover:bg-rose-50">
-                    <input
-                      type="radio"
-                      name="verdict"
-                      value="resolved_block_user"
-                      checked={verdictStatus === 'resolved_block_user'}
-                      onChange={(e) => setVerdictStatus(e.target.value)}
-                      className="accent-rose-600"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-rose-900 block">Block User Account & Cancel Swap</span>
-                      <span className="text-[11px] text-rose-700">Permanently suspends offending user account and cancels swap.</span>
-                    </div>
-                  </label>
-
-                  {verdictStatus === 'resolved_block_user' && (
-                    <div className="pl-7 pt-1 pb-2">
-                      <label className="text-[11px] font-bold text-[#1E1B18] block mb-1">Select Offending User to Block:</label>
-                      <select
-                        value={targetBlockUser}
-                        onChange={(e) => setTargetBlockUser(e.target.value as any)}
-                        className="w-full px-3 py-1.5 rounded-lg border border-[#E9E4DB] text-xs font-bold text-[#1E1B18] bg-white focus:outline-none focus:border-[#2E4D3A]"
-                      >
-                        <option value="respondent">Respondent: {selectedDispute.respondent?.name} ({selectedDispute.respondent?.email})</option>
-                        <option value="initiator">Initiator: {selectedDispute.initiator?.name} ({selectedDispute.initiator?.email})</option>
-                      </select>
-                    </div>
-                  )}
-
-                  <label className="flex items-center gap-3 p-3 rounded-xl border border-[#E9E4DB] bg-[#FBF9F4] cursor-pointer hover:bg-purple-50/50">
-                    <input
-                      type="radio"
-                      name="verdict"
-                      value="resolved_warning_issued"
-                      checked={verdictStatus === 'resolved_warning_issued'}
-                      onChange={(e) => setVerdictStatus(e.target.value)}
-                      className="accent-[#2E4D3A]"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-[#1E1B18] block">Issue Formal Platform Warning</span>
-                      <span className="text-[11px] text-[#7D7265]">Sends official warning notification to respondent.</span>
-                    </div>
-                  </label>
-
-                  <label className="flex items-center gap-3 p-3 rounded-xl border border-[#E9E4DB] bg-[#FBF9F4] cursor-pointer hover:bg-gray-100/50">
-                    <input
-                      type="radio"
-                      name="verdict"
-                      value="resolved_dismissed"
-                      checked={verdictStatus === 'resolved_dismissed'}
-                      onChange={(e) => setVerdictStatus(e.target.value)}
-                      className="accent-[#2E4D3A]"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-[#1E1B18] block">Dismiss Dispute (Unfounded Claim)</span>
-                      <span className="text-[11px] text-[#7D7265]">Rejects the claim and closes case.</span>
-                    </div>
-                  </label>
-                </div>
-
-                {/* Resolution Notes */}
                 <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#1E1B18] block mb-1">
-                    Arbitration Verdict Explanation / Notes:
+                  <label htmlFor="resolution-notes" className="block text-sm font-medium text-primary mb-1.5">
+                    Decision notes
                   </label>
                   <textarea
+                    id="resolution-notes"
                     value={resolutionNotes}
                     onChange={(e) => setResolutionNotes(e.target.value)}
-                    placeholder="Enter explicit findings and tribunal decision explanation sent to both swappers…"
+                    placeholder="Explain the findings and decision. This is sent to both users."
                     rows={3}
-                    className="w-full p-3 rounded-xl border border-[#E9E4DB] text-xs focus:outline-none focus:ring-2 focus:ring-[#2E4D3A]/20"
+                    className={textareaClass}
                   />
                 </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDispute(null)}
-                    className="px-5 py-2.5 rounded-xl border border-[#E9E4DB] text-xs font-bold text-[#7D7265]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleFinalizeResolution}
-                    disabled={resolving}
-                    className="px-6 py-2.5 rounded-xl bg-[#2E4D3A] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#1E1B18] transition-colors flex items-center gap-2"
-                  >
-                    {resolving && <Loader2 size={13} className="animate-spin" />}
-                    <span>Finalize Verdict</span>
-                  </button>
-                </div>
-              </div>
+              </section>
             ) : (
-              <div className="bg-[#F4EAE1]/50 p-4 rounded-2xl border border-[#E9E4DB] space-y-2">
-                <span className="text-xs font-bold text-[#2E4D3A] uppercase tracking-wider block">
-                  Finalized Tribunal Decision:
-                </span>
-                <p className="text-xs text-[#1E1B18] font-medium leading-relaxed">
-                  "{selectedDispute.resolutionNotes}"
+              <section className="p-4 rounded-lg bg-subtle border border-border">
+                <h3 className="text-sm font-medium text-primary mb-1">Final decision</h3>
+                <p className="text-sm text-primary/80 leading-relaxed">
+                  {selectedDispute.resolutionNotes || 'No notes were recorded.'}
                 </p>
-              </div>
+              </section>
             )}
-
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
-      {/* Photo Zoom Modal */}
+      {/* Photo zoom */}
       {zoomImage && (
         <div
-          className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4 cursor-pointer"
+          className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4 cursor-zoom-out"
           onClick={() => setZoomImage(null)}
+          role="presentation"
         >
-          <img src={zoomImage} alt="Zoom Proof" className="max-w-full max-h-[90vh] rounded-2xl shadow-2xl object-contain" />
+          <img src={zoomImage} alt="Evidence enlarged" className="max-w-full max-h-[90vh] rounded-lg shadow-2xl object-contain" />
         </div>
       )}
-
     </div>
   );
 }

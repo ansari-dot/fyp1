@@ -1,19 +1,28 @@
 import { useState, useEffect, useMemo } from 'react';
-import {
-  Plus,
-  Edit2,
-  X,
-  AlertCircle,
-  Loader2,
-  Tag,
-  Eye,
-  EyeOff,
-  Trash2,
-  MoreVertical,
-  Check,
-} from 'lucide-react';
+import { Plus, Edit2, Tag, Eye, EyeOff, Trash2, MoreVertical, Check, Upload, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../components/Toast';
+import Card from '../components/Card';
+import Modal from '../components/Modal';
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  Field,
+  IconButton,
+  LoadingState,
+  SearchInput,
+  StatCard,
+  Switch,
+  Table,
+  Td,
+  Th,
+  Toolbar,
+  inputClass,
+  rowClass,
+  textareaClass,
+} from '../components/ui';
 
 interface Category {
   id: number;
@@ -238,436 +247,277 @@ export default function Categories() {
   };
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh]">
-        <Loader2 size={40} className="animate-spin text-primary/40 mb-4" />
-        <p className="text-muted-foreground">Loading categories...</p>
-      </div>
-    );
+    return <LoadingState label="Loading categories…" />;
   }
+
+  const activeCount = categories.filter((c) => c.isActive).length;
+  const itemTotal = categories.reduce((sum, c) => sum + (c.itemCount || 0), 0);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headings text-3xl font-bold text-primary">Categories Management</h1>
-          <p className="text-muted-foreground mt-1.5 text-sm">
-            Manage clothing categories for ReWearX. Active categories appear in user search and filters.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => openCreateModal()}
-            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all font-semibold shadow-sm hover:shadow-md cursor-pointer"
-          >
-            <Plus size={18} />
-            Add Category
-          </button>
-        </div>
-      </div>
-
-      {/* Stats Bar */}
       {categories.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl border p-4 shadow-2xs">
-            <div className="text-2xl font-bold text-primary">{categories.length}</div>
-            <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1 font-medium">Total Categories</div>
-          </div>
-          <div className="bg-white rounded-xl border p-4 shadow-2xs">
-            <div className="text-2xl font-bold text-emerald-600">
-              {categories.filter((c) => c.isActive).length}
-            </div>
-            <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1 font-medium">Active Categories</div>
-          </div>
-          <div className="bg-white rounded-xl border p-4 shadow-2xs">
-            <div className="text-2xl font-bold text-blue-600">
-              {categories.reduce((sum, c) => sum + (c.itemCount || 0), 0)}
-            </div>
-            <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1 font-medium">Total Items</div>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard label="Total categories" value={categories.length} />
+          <StatCard label="Active categories" value={activeCount} hint="Visible in search and filters" />
+          <StatCard label="Items in categories" value={itemTotal.toLocaleString()} />
         </div>
       )}
 
-      {/* Filter & Search */}
-      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-xl border">
-        <h2 className="font-semibold text-sm text-gray-700">All Categories</h2>
-        <div className="w-full sm:w-64">
-          <input
-            type="text"
-            placeholder="Search categories..."
+      <div className="space-y-4">
+        <Toolbar
+          actions={
+            <Button variant="primary" icon={<Plus size={15} />} onClick={() => openCreateModal()}>
+              Add category
+            </Button>
+          }
+        >
+          <SearchInput
+            label="Search categories"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-3.5 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            onChange={setSearchQuery}
+            placeholder="Search categories"
+            className="w-full sm:max-w-xs"
           />
-        </div>
-      </div>
+        </Toolbar>
 
-      {/* Categories List / Table */}
-      {filteredCategories.length > 0 ? (
-        <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b">
-              <tr>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  Category Name
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  Description
-                </th>
-                <th className="px-6 py-3.5 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  Items
-                </th>
-                <th className="px-6 py-3.5 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {filteredCategories.map((category) => {
-                return (
-                  <tr
-                    key={category.id}
-                    className={`hover:bg-gray-50 transition-colors ${
-                      !category.isActive ? 'opacity-60' : ''
-                    } bg-white font-medium`}
-                  >
-                    {/* Name */}
-                    <td className="px-6 py-4">
+        <Card flush>
+          {filteredCategories.length > 0 ? (
+            <Table minWidth={760}>
+              <thead>
+                <tr>
+                  <Th>Category</Th>
+                  <Th className="w-[40%]">Description</Th>
+                  <Th align="right">Items</Th>
+                  <Th>Status</Th>
+                  <Th align="right">Actions</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCategories.map((category) => (
+                  <tr key={category.id} className={rowClass}>
+                    <Td>
                       <div className="flex items-center gap-3">
                         {category.iconUrl ? (
-                          <img src={category.iconUrl} alt="" className="w-9 h-9 rounded-lg object-cover border" />
+                          <img
+                            src={category.iconUrl}
+                            alt=""
+                            className={`w-8 h-8 rounded-md object-cover border border-border ${
+                              category.isActive ? '' : 'opacity-50'
+                            }`}
+                          />
                         ) : (
-                          <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-emerald-100 text-emerald-800">
-                            <Tag size={18} />
+                          <div className="w-8 h-8 rounded-md flex items-center justify-center bg-muted text-muted-foreground">
+                            <Tag size={15} />
                           </div>
                         )}
-                        <div>
-                          <div className="font-bold text-primary flex items-center gap-2 text-sm">
-                            {category.name}
-                          </div>
-                        </div>
+                        <span className={`font-medium ${category.isActive ? 'text-primary' : 'text-muted-foreground'}`}>
+                          {category.name}
+                        </span>
                       </div>
-                    </td>
-
-                    {/* Description */}
-                    <td className="px-6 py-4">
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {category.description || <span className="italic text-gray-400">No description</span>}
+                    </Td>
+                    <Td className="text-muted-foreground">
+                      <p className="line-clamp-2">
+                        {category.description || <span className="italic">No description</span>}
                       </p>
-                    </td>
-
-                    {/* Items */}
-                    <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-xs border border-blue-200">
-                        {category.itemCount || 0}
-                      </span>
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-6 py-4 text-center">
+                    </Td>
+                    <Td align="right" className="tabular-nums">
+                      {category.itemCount || 0}
+                    </Td>
+                    <Td>
                       {category.isActive ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-green-100 text-green-800 rounded-full font-semibold">
-                          <Eye size={12} /> Active
-                        </span>
+                        <Badge tone="success" icon={<Eye size={12} />}>
+                          Active
+                        </Badge>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-gray-200 text-gray-600 rounded-full font-semibold">
-                          <EyeOff size={12} /> Inactive
-                        </span>
+                        <Badge tone="neutral" icon={<EyeOff size={12} />}>
+                          Inactive
+                        </Badge>
                       )}
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => openEditModal(category)}
-                          className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 size={16} />
-                        </button>
-                        <button
+                    </Td>
+                    <Td align="right">
+                      <div className="inline-flex items-center gap-1">
+                        <IconButton label="Edit" onClick={() => openEditModal(category)}>
+                          <Edit2 size={15} />
+                        </IconButton>
+                        <IconButton
+                          label={category.isActive ? 'Deactivate' : 'Activate'}
                           onClick={() => toggleActive(category)}
-                          className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                          title={category.isActive ? 'Deactivate' : 'Activate'}
                         >
-                          {category.isActive ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
+                          {category.isActive ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </IconButton>
 
-                        {/* More Actions Dropdown */}
                         <div className="relative">
-                          <button
+                          <IconButton
+                            label="More actions"
+                            aria-haspopup="menu"
+                            aria-expanded={openDropdown === category.id}
                             onClick={() => setOpenDropdown(openDropdown === category.id ? null : category.id)}
-                            className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                            title="More actions"
                           >
-                            <MoreVertical size={16} />
-                          </button>
+                            <MoreVertical size={15} />
+                          </IconButton>
 
                           {openDropdown === category.id && (
                             <>
+                              <div className="fixed inset-0 z-10" onClick={() => setOpenDropdown(null)} />
                               <div
-                                className="fixed inset-0 z-10"
-                                onClick={() => setOpenDropdown(null)}
-                              />
-                              <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border z-20 py-1">
+                                role="menu"
+                                className="absolute right-0 mt-1 w-48 bg-surface rounded-lg shadow-lg border border-border z-20 py-1 text-left"
+                              >
                                 <button
+                                  type="button"
+                                  role="menuitem"
                                   onClick={() => {
                                     setOpenDropdown(null);
                                     handleDeactivate(category);
                                   }}
-                                  className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer"
+                                  className="w-full px-3 py-2 text-sm hover:bg-muted flex items-center gap-2 text-primary cursor-pointer"
                                 >
                                   <EyeOff size={14} />
                                   Deactivate
                                 </button>
-                                <div className="border-t my-1" />
+                                <div className="border-t border-border my-1" />
                                 <button
+                                  type="button"
+                                  role="menuitem"
                                   onClick={() => {
                                     setOpenDropdown(null);
                                     handleDelete(category);
                                   }}
-                                  className="w-full px-4 py-2 text-left text-sm hover:bg-red-50 flex items-center gap-2 text-red-600 font-medium cursor-pointer"
+                                  className="w-full px-3 py-2 text-sm hover:bg-red-50 flex items-center gap-2 text-red-600 cursor-pointer"
                                 >
                                   <Trash2 size={14} />
-                                  Delete Permanently
+                                  Delete permanently
                                 </button>
                               </div>
                             </>
                           )}
                         </div>
                       </div>
-                    </td>
+                    </Td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        /* Empty State */
-        <div className="text-center py-16 bg-white rounded-xl border-2 border-dashed">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-            <Tag size={28} className="text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold text-primary mb-2">No Categories Found</h3>
-          <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-            Create your first category to organize clothing items.
-          </p>
-          <button
-            onClick={() => openCreateModal()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all font-semibold cursor-pointer"
-          >
-            <Plus size={18} />
-            Create Category
-          </button>
-        </div>
-      )}
+                ))}
+              </tbody>
+            </Table>
+          ) : categories.length > 0 ? (
+            <EmptyState title="No categories match your search" description="Try a different search term." />
+          ) : (
+            <EmptyState
+              icon={<Tag size={18} />}
+              title="No categories yet"
+              description="Create your first category to organize clothing items."
+              action={
+                <Button variant="primary" icon={<Plus size={15} />} onClick={() => openCreateModal()}>
+                  Create category
+                </Button>
+              }
+            />
+          )}
+        </Card>
+      </div>
 
-      {/* Create / Edit Modal */}
-      {showModal && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-xs"
-          onClick={(e) => e.target === e.currentTarget && closeModal()}
-        >
-          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="px-8 py-6 border-b flex items-center justify-between bg-gradient-to-r from-primary/5 to-transparent sticky top-0 bg-white z-10">
-              <div>
-                <h2 className="font-headings text-2xl font-bold text-primary">
-                  {editingCategory ? 'Edit Category' : 'Add New Category'}
-                </h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {editingCategory ? 'Update category details' : 'Create a new clothing category'}
-                </p>
-              </div>
-              <button
-                onClick={closeModal}
-                disabled={submitting}
-                className="p-2 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
-              >
-                <X size={20} />
-              </button>
-            </div>
+      <Modal
+        size="md"
+        isOpen={showModal}
+        onClose={closeModal}
+        title={editingCategory ? 'Edit category' : 'Add category'}
+        description={editingCategory ? 'Update category details' : 'Create a new clothing category'}
+        footer={
+          <>
+            <Button disabled={submitting} onClick={closeModal}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="category-form"
+              variant="primary"
+              loading={submitting}
+              icon={<Check size={15} />}
+            >
+              {submitting ? 'Saving…' : editingCategory ? 'Update category' : 'Create category'}
+            </Button>
+          </>
+        }
+      >
+        <form id="category-form" onSubmit={handleSubmit} className="space-y-4">
+          {formError && <Alert onDismiss={() => setFormError('')}>{formError}</Alert>}
 
-            {/* Modal Body - Form */}
-            <form onSubmit={handleSubmit} className="flex flex-col">
-              <div className="p-6 space-y-4">
-                {/* Error Alert */}
-                {formError && (
-                  <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
-                    <AlertCircle size={20} className="text-red-600 flex-shrink-0 mt-0.5" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-red-800">{formError}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setFormError('')}
-                      className="text-red-600 hover:text-red-800 cursor-pointer"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
+          <Field label="Category name" htmlFor="category-name" required>
+            <input
+              id="category-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={submitting}
+              className={inputClass}
+              placeholder="e.g. Tops, Outerwear, Footwear"
+              maxLength={100}
+              required
+            />
+          </Field>
+
+          <Field label="Description" htmlFor="category-description" optional>
+            <textarea
+              id="category-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={submitting}
+              rows={3}
+              className={textareaClass}
+              placeholder="Brief description of this category"
+              maxLength={500}
+            />
+          </Field>
+
+          <Field label="Icon" optional hint="JPG, PNG or WebP, up to 10 MB">
+            <div className="flex items-center gap-4">
+              <div className="relative w-16 h-16 rounded-lg border border-border bg-subtle flex items-center justify-center overflow-hidden shrink-0">
+                {imagePreview ? (
+                  <img src={imagePreview} alt="Icon preview" className="w-full h-full object-cover" />
+                ) : (
+                  <Tag size={18} className="text-muted-foreground" />
                 )}
-
-
-
-                {/* Category Icon Upload */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-2">
-                      Category Icon <span className="text-gray-400 font-normal">(Optional)</span>
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/jpg,image/png,image/webp"
-                      onChange={handleImageChange}
-                      className="hidden"
-                      id="category-icon"
-                      disabled={submitting}
-                    />
-                    <label
-                      htmlFor="category-icon"
-                      className="block w-full px-3 py-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-primary cursor-pointer transition-colors bg-gray-50"
-                    >
-                      <div className="flex flex-col items-center text-center">
-                        <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center mb-1.5">
-                          <Tag size={18} className="text-primary" />
-                        </div>
-                        <p className="text-xs font-medium text-gray-700">
-                          {imageFile ? 'Image Selected' : 'Click to upload'}
-                        </p>
-                        <p className="text-[10px] text-gray-500 mt-0.5">
-                          JPG, PNG or WebP (max 10MB)
-                        </p>
-                      </div>
-                    </label>
-                  </div>
-
-                  {/* Image Preview */}
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-2">
-                      Preview
-                    </label>
-                    <div className="w-full h-[105px] border-2 border-gray-200 rounded-lg flex items-center justify-center bg-gray-50">
-                      {imagePreview ? (
-                        <div className="relative w-full h-full">
-                          <img
-                            src={imagePreview}
-                            alt="Preview"
-                            className="w-full h-full object-cover rounded-lg"
-                          />
-                          {imageFile && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setImageFile(null);
-                                setImagePreview(editingCategory?.iconUrl || null);
-                              }}
-                              className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors cursor-pointer"
-                            >
-                              <X size={14} />
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-gray-400">No image uploaded</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Category Name & Status */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-2">
-                      Category Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      disabled={submitting}
-                      className="w-full px-3.5 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                      placeholder="e.g., Tops, Outerwear, Footwear"
-                      maxLength={100}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-2">
-                      Status
-                    </label>
-                    <div className="flex items-center justify-between h-[38px] px-3 bg-gray-50 rounded-lg border">
-                      <span className="text-xs text-gray-700 font-medium">Visible in filters</span>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isActive}
-                          onChange={(e) => setIsActive(e.target.checked)}
-                          disabled={submitting}
-                          className="sr-only peer"
-                        />
-                        <div className="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Description */}
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                    Description <span className="text-gray-400 font-normal">(Optional)</span>
-                  </label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    disabled={submitting}
-                    rows={2.5}
-                    className="w-full px-3.5 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
-                    placeholder="Brief description of this category..."
-                    maxLength={500}
-                  />
-                </div>
               </div>
-
-              {/* Modal Footer */}
-              <div className="px-6 py-4 border-t bg-gray-50 flex gap-3">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  disabled={submitting}
-                  className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors font-semibold text-xs cursor-pointer"
+              <input
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                onChange={handleImageChange}
+                className="sr-only"
+                id="category-icon"
+                disabled={submitting}
+              />
+              <div className="flex flex-wrap gap-2">
+                <label
+                  htmlFor="category-icon"
+                  className="inline-flex items-center gap-2 h-9 px-4 rounded-lg border border-border bg-surface text-sm font-medium text-primary hover:bg-subtle cursor-pointer"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="flex-1 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors font-semibold text-xs disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Check size={16} />
-                      {editingCategory ? 'Update Category' : 'Create Category'}
-                    </>
-                  )}
-                </button>
+                  <Upload size={15} />
+                  {imageFile ? 'Change image' : 'Upload image'}
+                </label>
+                {imageFile && (
+                  <Button
+                    variant="ghost"
+                    icon={<X size={15} />}
+                    onClick={() => {
+                      setImageFile(null);
+                      setImagePreview(editingCategory?.iconUrl || null);
+                    }}
+                  >
+                    Remove
+                  </Button>
+                )}
               </div>
-            </form>
+            </div>
+          </Field>
+
+          <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border">
+            <div>
+              <p className="text-sm font-medium text-primary">Active</p>
+              <p className="text-xs text-muted-foreground">Visible in search and filters</p>
+            </div>
+            <Switch label="Active" checked={isActive} onChange={setIsActive} disabled={submitting} />
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 }

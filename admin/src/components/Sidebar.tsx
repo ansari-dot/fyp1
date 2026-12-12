@@ -1,52 +1,22 @@
-import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import {
-  LayoutDashboard,
-  Users,
-  ShieldAlert,
-  BarChart3,
-  RefreshCw,
-  LogOut,
-  Image,
-  FolderTree,
-  Scale,
-} from 'lucide-react';
+import { LogOut, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { adminApi } from '../lib/api/admin';
-
-const NAV = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/users', label: 'Users', icon: Users },
-  { href: '/reports', label: 'Reports', icon: ShieldAlert },
-  { href: '/disputes', label: 'Disputes Tribunal', icon: Scale },
-  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { href: '/categories', label: 'Categories', icon: FolderTree },
-  { href: '/hero-section', label: 'Hero Section', icon: Image },
-];
+import { usePendingReports } from '../contexts/PendingReportsContext';
+import { NAV_GROUPS } from './nav';
 
 const FALLBACK_AVATAR =
   'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&q=80&w=200';
 
-export default function Sidebar() {
+interface SidebarProps {
+  /** Called after a link is chosen, used to close the mobile drawer. */
+  onNavigate?: () => void;
+}
+
+/** Navigation panel. Rendered fixed on desktop and inside a drawer on mobile. */
+export default function Sidebar({ onNavigate }: SidebarProps) {
   const [location, setLocation] = useLocation();
   const { user, signOut } = useAuth();
-  const [pendingCount, setPendingCount] = useState(0);
-
-  useEffect(() => {
-    let mounted = true;
-    const refresh = () => {
-      adminApi
-        .stats()
-        .then((s) => mounted && setPendingCount(s.reports.pending))
-        .catch(() => undefined);
-    };
-    refresh();
-    const id = setInterval(refresh, 30000);
-    return () => {
-      mounted = false;
-      clearInterval(id);
-    };
-  }, []);
+  const pendingCount = usePendingReports();
 
   const handleSignOut = async () => {
     await signOut();
@@ -54,69 +24,79 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 h-screen sticky top-0 bg-primary text-primary-foreground border-r border-black/30">
-      <div className="px-6 py-6 border-b border-white/10 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center">
-          <RefreshCw size={16} />
+    <div className="flex flex-col h-full bg-surface border-r border-border">
+      <div className="h-16 px-5 flex items-center gap-2.5 border-b border-border shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-accent text-accent-foreground flex items-center justify-center">
+          <RefreshCw size={15} />
         </div>
-        <div>
-          <p className="font-headings text-lg font-black">ReWearX</p>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-white/50 font-bold">
-            Admin Console
-          </p>
+        <div className="leading-tight">
+          <p className="text-sm font-semibold text-primary">ReWearX</p>
+          <p className="text-xs text-muted-foreground">Admin console</p>
         </div>
       </div>
 
-      <nav className="flex-1 py-6 px-3 space-y-1">
-        {NAV.map((item) => {
-          const Icon = item.icon;
-          const active = location === item.href;
-          return (
-            <Link key={item.href} href={item.href}>
-              <div
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all text-sm font-bold ${
-                  active
-                    ? 'bg-accent text-accent-foreground shadow-md'
-                    : 'text-white/60 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Icon size={16} />
-                <span className="flex-1">{item.label}</span>
-                {item.href === '/reports' && pendingCount > 0 && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500 text-white">
-                    {pendingCount}
-                  </span>
-                )}
-              </div>
-            </Link>
-          );
-        })}
+      <nav aria-label="Admin sections" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label}>
+            <p className="px-3 mb-1.5 text-xs font-medium text-muted-foreground/80">{group.label}</p>
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = location === item.href;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm transition-colors ${
+                        active
+                          ? 'bg-accent-soft text-accent font-medium'
+                          : 'text-muted-foreground hover:bg-muted hover:text-primary'
+                      }`}
+                    >
+                      <Icon size={16} className="shrink-0" />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.href === '/reports' && pendingCount > 0 && (
+                        <span
+                          aria-label={`${pendingCount} pending reports`}
+                          className="min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-medium flex items-center justify-center tabular-nums"
+                        >
+                          {pendingCount}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
-      <div className="border-t border-white/10 px-3 py-4 space-y-1">
+      <div className="border-t border-border p-3 shrink-0">
+        {user && (
+          <div className="flex items-center gap-2.5 px-2 py-2">
+            <img
+              src={user.avatarUrl || FALLBACK_AVATAR}
+              alt=""
+              className="w-8 h-8 rounded-full object-cover bg-muted"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-primary truncate">{user.name}</p>
+              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+            </div>
+          </div>
+        )}
         <button
+          type="button"
           onClick={handleSignOut}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:bg-white/10 hover:text-white cursor-pointer text-sm font-bold"
+          className="mt-1 w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm text-muted-foreground hover:bg-muted hover:text-primary cursor-pointer"
         >
           <LogOut size={16} />
           Sign out
         </button>
-        {user && (
-          <div className="mt-3 px-4 py-3 rounded-xl bg-white/5 flex items-center gap-3">
-            <img
-              src={user.avatarUrl || FALLBACK_AVATAR}
-              alt={user.name}
-              className="w-9 h-9 rounded-full object-cover ring-2 ring-accent/30"
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-bold truncate">{user.name}</p>
-              <p className="text-[10px] text-white/50 uppercase tracking-wider font-bold">
-                Admin · {user.email.split('@')[0]}
-              </p>
-            </div>
-          </div>
-        )}
       </div>
-    </aside>
+    </div>
   );
 }

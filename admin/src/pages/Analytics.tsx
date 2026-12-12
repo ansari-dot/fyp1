@@ -1,80 +1,73 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-} from 'recharts';
-import { Download, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { Download, Info } from 'lucide-react';
 import Card from '../components/Card';
 import { useToast } from '../components/Toast';
+import {
+  Button,
+  EmptyState,
+  EntityCell,
+  ErrorState,
+  LoadingState,
+  StatCard,
+  Table,
+  Td,
+  Th,
+  Toolbar,
+  rowClass,
+} from '../components/ui';
 import { adminApi } from '../lib/api/admin';
 import { adaptUser } from '../lib/api/types';
 import type { ApiStats } from '../lib/api/types';
 import type { AdminUser } from '../lib/mockData';
 
-const PRESETS = [7, 30, 90] as const;
-type Preset = (typeof PRESETS)[number];
+const ACCENT = '#2e4d3a';
+const GRID = '#e7e5e1';
+const AXIS = '#6b6560';
 
-const COLORS = ['#2e4d3a', '#9bb39a', '#9a6238', '#d9c3a0', '#1f2e4d', '#5a6a3c', '#7d7265', '#ebdcc9'];
+const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString();
+const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ');
 
-interface DayPoint {
-  date: string;
-  value: number;
-}
-
-// Synthesize a day series anchored to the real total. The backend currently
-// exposes only aggregate counts, so we draw a smooth approximation that ends
-// at the real value for visual cues while remaining honest about absolute scale.
-function buildSeries(days: number, total: number, weeklyDelta: number): DayPoint[] {
-  const out: DayPoint[] = [];
-  const start = new Date();
-  start.setDate(start.getDate() - days);
-  const endValue = Math.max(0, weeklyDelta);
-  for (let i = 0; i <= days; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    const ratio = i / days;
-    const value = Math.max(
-      0,
-      Math.round(endValue * ratio + Math.sin(i / 3) * (endValue * 0.15) + Math.random() * 1)
-    );
-    out.push({ date: d.toISOString().slice(5, 10), value });
-  }
-  // Anchor last point at the latest weekly delta when known.
-  if (out.length > 0) out[out.length - 1].value = Math.max(out[out.length - 1].value, weeklyDelta);
-  // Keep the ratio relative to total just to use it (silence unused warning).
-  if (total < 0) console.log('unreachable', total);
-  return out;
+/** Horizontal bar with value, used for the funnel and category shares. */
+function ShareBar({ name, value, total }: { name: string; value: number; total: number }) {
+  const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3 mb-1.5">
+        <span className="text-sm text-primary truncate">{name}</span>
+        <span className="text-sm text-muted-foreground tabular-nums shrink-0">
+          {fmt(value)} <span className="text-xs">· {pct}%</span>
+        </span>
+      </div>
+      <div className="h-2 rounded-full bg-muted overflow-hidden">
+        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
 }
 
 export default function Analytics() {
   const { toast } = useToast();
-  const [days, setDays] = useState<Preset>(30);
   const [stats, setStats] = useState<ApiStats | null>(null);
-  const [topUsers, setTopUsers] = useState<AdminUser[]>([]);
+  const [newestUsers, setNewestUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
     setLoading(true);
+    setError(null);
     Promise.all([adminApi.stats(), adminApi.users({ limit: 5 })])
       .then(([s, u]) => {
         if (cancelled) return;
         setStats(s);
-        setTopUsers(u.items.map(adaptUser));
+        setNewestUsers(u.items.map(adaptUser));
       })
       .catch((err) => {
-        if (!cancelled) toast(err instanceof Error ? err.message : 'Failed to load analytics.', 'error');
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : 'Failed to load analytics.';
+        setError(msg);
+        toast(msg, 'error');
       })
       .finally(() => !cancelled && setLoading(false));
     return () => {
@@ -82,224 +75,196 @@ export default function Analytics() {
     };
   }, [toast]);
 
-  const userData = useMemo(
-    () => buildSeries(days, stats?.users.total ?? 0, stats?.users.newThisWeek ?? 0),
-    [days, stats]
-  );
-  const listingsData = useMemo(
-    () => buildSeries(days, stats?.items.total ?? 0, Math.round((stats?.items.total ?? 0) * 0.05)),
-    [days, stats]
-  );
+  useEffect(() => load(), [load]);
 
   const swapFunnel = useMemo(() => {
     if (!stats) return [] as { stage: string; value: number }[];
-    const total = stats.swaps.total || 1;
     const accepted = stats.swaps.byStatus['accepted'] || 0;
     const completed = stats.swaps.completed || 0;
     return [
-      { stage: 'Requests sent', value: total },
+      { stage: 'Requests sent', value: stats.swaps.total },
       { stage: 'Accepted', value: accepted + completed },
       { stage: 'Completed', value: completed },
     ];
   }, [stats]);
 
-  const categoryBreakdown = useMemo(() => {
-    if (!stats) return [] as { name: string; value: number }[];
-    return stats.items.byCategory.map((c) => ({ name: c.categoryName, value: c.count }));
-  }, [stats]);
+  const swapsByStatus = useMemo(
+    () =>
+      stats
+        ? Object.entries(stats.swaps.byStatus)
+            .map(([status, count]) => ({ status: label(status), count }))
+            .sort((a, b) => b.count - a.count)
+        : [],
+    [stats]
+  );
 
+  const categoryBreakdown = useMemo(
+    () =>
+      stats
+        ? stats.items.byCategory
+            .map((c) => ({ name: c.categoryName, value: c.count }))
+            .sort((a, b) => b.value - a.value)
+        : [],
+    [stats]
+  );
+  const categoryTotal = categoryBreakdown.reduce((sum, c) => sum + c.value, 0);
+
+  /** Exports the current platform metrics returned by /admin/stats. */
   const exportCsv = () => {
-    const rows: string[] = ['date,new_users,new_listings'];
-    userData.forEach((u, i) =>
-      rows.push(`${u.date},${u.value},${listingsData[i]?.value ?? 0}`)
-    );
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+    if (!stats) return;
+    const rows: [string, string | number][] = [
+      ['users_total', stats.users.total],
+      ['users_active', stats.users.active],
+      ['users_blocked', stats.users.blocked],
+      ['users_new_this_week', stats.users.newThisWeek],
+      ['listings_total', stats.items.total],
+      ['listings_available', stats.items.available],
+      ['swaps_total', stats.swaps.total],
+      ['swaps_completed', stats.swaps.completed],
+      ['swaps_pending', stats.swaps.pending],
+      ...Object.entries(stats.swaps.byStatus).map(([k, v]) => [`swaps_status_${k}`, v] as [string, number]),
+      ...stats.items.byCategory.map((c) => [`listings_category_${c.categoryName}`, c.count] as [string, number]),
+      ['messages_total', stats.messages.total],
+      ['reports_pending', stats.reports.pending],
+      ['reviews_avg_rating', stats.reviews.avgRating ?? ''],
+    ];
+    const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = ['metric,value', ...rows.map(([k, v]) => `${escape(k)},${escape(v)}`)].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `rewearx-stats-${days}d.csv`;
+    a.download = `rewearx-stats-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast('CSV export started.', 'success');
   };
 
-  if (loading) {
+  if (loading && !stats) return <LoadingState label="Loading analytics…" />;
+  if (error && !stats) {
     return (
-      <div className="py-20 flex justify-center">
-        <Loader2 size={26} className="animate-spin text-primary/40" />
-      </div>
+      <Card>
+        <ErrorState message={error} onRetry={load} />
+      </Card>
     );
   }
+  if (!stats) return null;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {PRESETS.map((p) => (
-            <button
-              key={p}
-              onClick={() => setDays(p)}
-              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border transition-colors ${
-                days === p ? 'bg-primary text-white border-primary' : 'border-border text-primary/70 hover:bg-muted/40'
-              }`}
-            >
-              Last {p} days
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={exportCsv}
-          className="px-5 py-2.5 rounded-full bg-accent text-accent-foreground text-xs font-bold uppercase tracking-wider hover:bg-accent/90 flex items-center gap-2 shadow-md"
-        >
-          <Download size={13} /> Export CSV
-        </button>
+      <Toolbar
+        actions={
+          <Button variant="primary" icon={<Download size={15} />} onClick={exportCsv}>
+            Export CSV
+          </Button>
+        }
+      >
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Info size={14} className="shrink-0" />
+          Current totals from the platform database. Historical trends are not recorded yet.
+        </p>
+      </Toolbar>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatCard
+          label="Users"
+          value={fmt(stats.users.total)}
+          hint={`${fmt(stats.users.active)} active · ${fmt(stats.users.blocked)} blocked`}
+        />
+        <StatCard label="New users this week" value={fmt(stats.users.newThisWeek)} hint="Last 7 days" />
+        <StatCard
+          label="Listings"
+          value={fmt(stats.items.total)}
+          hint={`${fmt(stats.items.available)} currently available`}
+        />
+        <StatCard
+          label="Average review rating"
+          value={stats.reviews.avgRating != null ? Number(stats.reviews.avgRating).toFixed(1) : '—'}
+          hint={`${fmt(stats.messages.total)} messages sent`}
+        />
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <Card title="Users over time">
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={userData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e9e4db" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#7d7265' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#7d7265' }} />
-                <Tooltip
-                  contentStyle={{ background: '#fff', border: '1px solid #e9e4db', borderRadius: 12, fontSize: 12 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#2e4d3a"
-                  strokeWidth={2.5}
-                  dot={{ r: 3, fill: '#2e4d3a' }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card title="Listings over time">
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={listingsData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e9e4db" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#7d7265' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#7d7265' }} />
-                <Tooltip
-                  contentStyle={{ background: '#fff', border: '1px solid #e9e4db', borderRadius: 12, fontSize: 12 }}
-                />
-                <Bar dataKey="value" fill="#1e1b18" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card title="Swap funnel">
-          {swapFunnel.length === 0 || swapFunnel[0].value === 0 ? (
-            <p className="text-sm text-muted-foreground py-6 text-center">No swap data yet.</p>
-          ) : (
+      <div className="grid xl:grid-cols-2 gap-6">
+        <Card title="Swap funnel" description="Share of all swap requests reaching each stage">
+          {swapFunnel[0]?.value ? (
             <div className="space-y-4">
-              {swapFunnel.map((stage, i) => {
-                const pct = Math.round((stage.value / Math.max(1, swapFunnel[0].value)) * 100);
-                return (
-                  <div key={stage.stage}>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-sm font-bold text-primary">{stage.stage}</span>
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        {stage.value.toLocaleString()} · {pct}%
-                      </span>
-                    </div>
-                    <div className="h-8 rounded-xl bg-muted/40 overflow-hidden">
-                      <div
-                        className="h-full rounded-xl flex items-center justify-end pr-3"
-                        style={{
-                          width: `${pct}%`,
-                          background: `linear-gradient(90deg, ${COLORS[i]} 0%, ${COLORS[i]}aa 100%)`,
-                        }}
-                      >
-                        <span className="text-[10px] font-bold text-white uppercase tracking-wider">
-                          {pct}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {swapFunnel.map((s) => (
+                <ShareBar key={s.stage} name={s.stage} value={s.value} total={swapFunnel[0].value} />
+              ))}
             </div>
+          ) : (
+            <EmptyState title="No swap data yet" />
           )}
         </Card>
 
-        <Card title="Category breakdown">
-          {categoryBreakdown.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-6 text-center">No item data yet.</p>
+        <Card title="Swaps by status">
+          {swapsByStatus.length === 0 ? (
+            <EmptyState title="No swap data yet" />
           ) : (
-            <div className="h-72">
+            <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={categoryBreakdown}
-                    innerRadius={60}
-                    outerRadius={95}
-                    paddingAngle={2}
-                    dataKey="value"
-                    nameKey="name"
-                  >
-                    {categoryBreakdown.map((entry, i) => (
-                      <Cell key={entry.name} fill={COLORS[i % COLORS.length]} />
-                    ))}
-                  </Pie>
+                <BarChart data={swapsByStatus} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                  <XAxis dataKey="status" tick={{ fontSize: 12, fill: AXIS }} axisLine={{ stroke: GRID }} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: AXIS }} axisLine={false} tickLine={false} />
                   <Tooltip
-                    contentStyle={{ background: '#fff', border: '1px solid #e9e4db', borderRadius: 12, fontSize: 12 }}
+                    cursor={{ fill: '#f1efeb' }}
+                    contentStyle={{ background: '#fff', border: `1px solid ${GRID}`, borderRadius: 8, fontSize: 12 }}
                   />
-                  <Legend
-                    layout="vertical"
-                    verticalAlign="middle"
-                    align="right"
-                    wrapperStyle={{ fontSize: 11 }}
-                  />
-                </PieChart>
+                  <Bar dataKey="count" name="Swaps" fill={ACCENT} radius={[4, 4, 0, 0]} maxBarSize={48} />
+                </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </Card>
       </div>
 
-      <Card title="Top active users">
-        {topUsers.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-6 text-center">No users yet.</p>
-        ) : (
-          <div className="overflow-x-auto -mx-5 sm:-mx-6">
-            <table className="min-w-full text-sm">
+      <div className="grid xl:grid-cols-2 gap-6">
+        <Card title="Listings by category" description={`${fmt(categoryTotal)} listings across ${categoryBreakdown.length} categories`}>
+          {categoryBreakdown.length === 0 ? (
+            <EmptyState title="No listing data yet" />
+          ) : (
+            <div className="space-y-3.5 max-h-80 overflow-y-auto pr-1">
+              {categoryBreakdown.map((c) => (
+                <ShareBar key={c.name} name={c.name} value={c.value} total={categoryTotal} />
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card title="Newest users" flush>
+          {newestUsers.length === 0 ? (
+            <EmptyState title="No users yet" />
+          ) : (
+            <Table minWidth={480}>
               <thead>
-                <tr className="text-left text-[10px] uppercase tracking-wider font-bold text-muted-foreground border-b border-border">
-                  <th className="px-5 sm:px-6 py-3">Rank</th>
-                  <th className="px-3 py-3">User</th>
-                  <th className="px-3 py-3">Listings</th>
-                  <th className="px-3 py-3">Swaps</th>
-                  <th className="px-3 py-3">Joined</th>
+                <tr>
+                  <Th>User</Th>
+                  <Th align="right">Listings</Th>
+                  <Th align="right">Swaps</Th>
+                  <Th>Joined</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
-                {topUsers.map((u, i) => (
-                  <tr key={u.id}>
-                    <td className="px-5 sm:px-6 py-3 font-bold text-primary">#{i + 1}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-3">
-                        <img src={u.avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
-                        <span className="font-bold text-primary">{u.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 text-primary/70">{u.listings}</td>
-                    <td className="px-3 py-3 text-primary/70">{u.swaps}</td>
-                    <td className="px-3 py-3 text-primary/70">{u.joined}</td>
+              <tbody>
+                {newestUsers.map((u) => (
+                  <tr key={u.id} className={rowClass}>
+                    <Td className="max-w-[240px]">
+                      <EntityCell image={u.avatar} title={u.name} subtitle={u.email} />
+                    </Td>
+                    <Td align="right" className="tabular-nums">
+                      {u.listings}
+                    </Td>
+                    <Td align="right" className="tabular-nums">
+                      {u.swaps}
+                    </Td>
+                    <Td className="text-muted-foreground whitespace-nowrap tabular-nums">{u.joined}</Td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+            </Table>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

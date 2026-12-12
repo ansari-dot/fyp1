@@ -1,9 +1,23 @@
 import { useState, useEffect } from 'react';
-import { ShieldCheck, ShieldOff, Loader2 } from 'lucide-react';
+import { ShieldCheck, ShieldOff, Eye } from 'lucide-react';
 import Card from '../components/Card';
 import StatusBadge from '../components/StatusBadge';
+import { ExpandableText } from '../components/ExpandableText';
 import { AdminReport } from '../lib/mockData';
 import { useToast } from '../components/Toast';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  EntityCell,
+  LoadingState,
+  SegmentedControl,
+  Table,
+  Td,
+  Th,
+  Toolbar,
+  rowClass,
+} from '../components/ui';
 import { adminApi } from '../lib/api/admin';
 import { adaptReport } from '../lib/api/types';
 
@@ -32,13 +46,7 @@ export default function Reports() {
         resolved: resolved.pagination.totalItems,
       });
       const source =
-        filter === 'all'
-          ? all
-          : filter === 'pending'
-          ? pending
-          : filter === 'reviewed'
-          ? reviewed
-          : resolved;
+        filter === 'all' ? all : filter === 'pending' ? pending : filter === 'reviewed' ? reviewed : resolved;
       setData(source.items.map(adaptReport));
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to load reports.', 'error');
@@ -75,98 +83,99 @@ export default function Reports() {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <div className="flex flex-wrap gap-2 mb-5">
-          {(['all', 'pending', 'reviewed', 'resolved'] as Filter[]).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border transition-colors ${
-                filter === f ? 'bg-primary text-white border-primary' : 'border-border text-primary/70 hover:bg-muted/40'
-              }`}
-            >
-              {f} ({counts[f]})
-            </button>
-          ))}
-        </div>
+    <div className="space-y-4">
+      <Toolbar>
+        <SegmentedControl<Filter>
+          label="Filter reports by status"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'all', label: 'All', count: counts.all },
+            { value: 'pending', label: 'Pending', count: counts.pending },
+            { value: 'reviewed', label: 'Reviewed', count: counts.reviewed },
+            { value: 'resolved', label: 'Resolved', count: counts.resolved },
+          ]}
+        />
+      </Toolbar>
 
+      <Card flush>
         {loading ? (
-          <div className="py-12 flex justify-center">
-            <Loader2 size={22} className="animate-spin text-primary/40" />
-          </div>
+          <LoadingState label="Loading reports…" />
         ) : data.length === 0 ? (
-          <p className="text-center text-sm text-muted-foreground py-12">
-            No reports in this category.
-          </p>
+          <EmptyState title="No reports in this category" description="Reports submitted by users will appear here." />
         ) : (
-          <div className="space-y-4">
-            {data.map((r) => (
-              <div
-                key={r.id}
-                className="rounded-2xl border border-border p-5 sm:p-6 bg-surface flex flex-col sm:flex-row gap-4 sm:gap-5"
-              >
-                <div className="flex items-center gap-3 sm:w-64">
-                  <img
-                    src={r.reported.image}
-                    alt={r.reported.name}
-                    className={`w-16 h-16 object-cover flex-shrink-0 ${
-                      r.reported.type === 'user' ? 'rounded-full' : 'rounded-xl'
-                    }`}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
-                      Reported {r.reported.type}
-                    </p>
-                    <p className="font-bold text-primary truncate">{r.reported.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{r.reason}</p>
-                  </div>
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2">
-                    <img
-                      src={r.reporter.avatar}
-                      alt={r.reporter.name}
-                      className="w-7 h-7 rounded-full object-cover"
+          <Table minWidth={980}>
+            <thead>
+              <tr>
+                <Th>Reported</Th>
+                <Th>Reason</Th>
+                <Th className="w-[32%]">Details</Th>
+                <Th>Reporter</Th>
+                <Th>Status</Th>
+                <Th align="right">Actions</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r) => (
+                <tr key={r.id} className={`${rowClass} align-top`}>
+                  <Td className="max-w-[220px]">
+                    <EntityCell
+                      image={r.reported.image}
+                      title={r.reported.name}
+                      subtitle={r.reported.type === 'user' ? 'User' : 'Listing'}
+                      rounded={r.reported.type === 'user' ? 'full' : 'md'}
                     />
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-bold text-primary">{r.reporter.name}</span> reported on {r.createdAt}
-                    </p>
-                  </div>
-                  <p className="text-sm text-primary/80 italic leading-relaxed">"{r.description}"</p>
-                </div>
-
-                <div className="flex sm:flex-col items-end gap-2 sm:gap-2.5">
-                  <StatusBadge variant={r.status}>{r.status}</StatusBadge>
-                  {r.status === 'pending' && (
-                    <button
-                      onClick={() => update(r.id, 'reviewed')}
-                      className="px-3 py-1.5 rounded-lg border border-sky-200 text-sky-700 text-[11px] font-bold uppercase tracking-wider hover:bg-sky-50"
-                    >
-                      Mark reviewed
-                    </button>
-                  )}
-                  {r.status !== 'resolved' && (
-                    <button
-                      onClick={() => update(r.id, 'resolved')}
-                      className="px-3 py-1.5 rounded-lg bg-accent text-accent-foreground text-[11px] font-bold uppercase tracking-wider hover:bg-accent/90 flex items-center gap-1.5"
-                    >
-                      <ShieldCheck size={12} /> Resolve
-                    </button>
-                  )}
-                  {r.reported.type === 'user' && r.status !== 'resolved' && (
-                    <button
-                      onClick={() => blockReportedUser(r)}
-                      className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-bold uppercase tracking-wider hover:bg-red-700 flex items-center gap-1.5"
-                    >
-                      <ShieldOff size={12} /> Resolve + block
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+                  </Td>
+                  <Td>
+                    <Badge tone="neutral">{r.reason}</Badge>
+                  </Td>
+                  <Td className="text-muted-foreground">
+                    {r.description ? (
+                      <ExpandableText text={r.description} previewLines={2} className="text-sm text-primary/80" />
+                    ) : (
+                      <span className="italic">No details provided</span>
+                    )}
+                  </Td>
+                  <Td>
+                    <p className="font-medium text-primary whitespace-nowrap">{r.reporter.name}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{r.createdAt}</p>
+                  </Td>
+                  <Td>
+                    <StatusBadge variant={r.status}>{r.status}</StatusBadge>
+                  </Td>
+                  <Td align="right">
+                    <div className="inline-flex flex-wrap justify-end gap-1.5">
+                      {r.status === 'pending' && (
+                        <Button size="sm" icon={<Eye size={13} />} onClick={() => update(r.id, 'reviewed')}>
+                          Mark reviewed
+                        </Button>
+                      )}
+                      {r.status !== 'resolved' && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          icon={<ShieldCheck size={13} />}
+                          onClick={() => update(r.id, 'resolved')}
+                        >
+                          Resolve
+                        </Button>
+                      )}
+                      {r.reported.type === 'user' && r.status !== 'resolved' && (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          icon={<ShieldOff size={13} />}
+                          onClick={() => blockReportedUser(r)}
+                        >
+                          Resolve + block
+                        </Button>
+                      )}
+                    </div>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
         )}
       </Card>
     </div>

@@ -1,39 +1,50 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/*
+ * Admin design tokens: a light neutral palette with a single brand accent
+ * (ReWearX green). Status colours are used only for badges and alerts.
+ */
 @theme {
-  --color-background: #fbf9f4;
+  --color-background: #f6f6f4;
   --color-surface: #ffffff;
-  --color-border: #e9e4db;
-  --color-input: #f4f0e6;
-  --color-primary: #1e1b18;
-  --color-primary-foreground: #fbf9f4;
-  --color-secondary: #ebdcc9;
-  --color-muted: #f4eae1;
-  --color-muted-foreground: #7d7265;
+  --color-subtle: #fafaf9;
+  --color-border: #e7e5e1;
+  --color-input: #ffffff;
+  --color-primary: #1c1917;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f1efeb;
+  --color-muted: #f1efeb;
+  --color-muted-foreground: #6b6560;
   --color-accent: #2e4d3a;
-  --color-accent-foreground: #f4eae1;
+  --color-accent-foreground: #ffffff;
+  --color-accent-soft: #e8efe9;
 
-  /* Modern Minimalist Font System */
-  --font-sans: 'Poppins', 'Inter', system-ui, sans-serif;
-  --font-body: 'Poppins', 'Inter', system-ui, sans-serif;
-  --font-headings: 'Montserrat', 'Poppins', sans-serif;
-  --font-montserrat: 'Montserrat', sans-serif;
-  --font-poppins: 'Poppins', sans-serif;
-  --font-outfit: 'Outfit', sans-serif;
-  --font-inter: 'Inter', sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-headings: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 html,
 body {
   background-color: var(--color-background);
   color: var(--color-primary);
-  font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6, .font-headings {
-  font-family: 'Montserrat', 'Poppins', sans-serif;
-  letter-spacing: -0.015em;
+  font-family: var(--font-headings);
+  letter-spacing: -0.01em;
+}
+
+/* Visible keyboard focus for every interactive element. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
