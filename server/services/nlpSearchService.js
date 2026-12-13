@@ -410,8 +410,8 @@ async function nlpSearch(query, excludeUserId, limit = 20) {
   
   let relativeThreshold = 0.10;
   if (thresholdStrategy === 'relative') {
-      const multiplier = parseFloat(process.env.THRESHOLD_MULTIPLIER || '0.50');
-      const floor = parseFloat(process.env.THRESHOLD_FLOOR || '0.10');
+      const multiplier = parseFloat(process.env.THRESHOLD_MULTIPLIER || '0.68');
+      const floor = parseFloat(process.env.THRESHOLD_FLOOR || '0.22');
       relativeThreshold = Math.max(floor, topScore * multiplier);
   } else if (thresholdStrategy === 'absolute') {
       relativeThreshold = parseFloat(process.env.THRESHOLD_ABSOLUTE || '0.30');

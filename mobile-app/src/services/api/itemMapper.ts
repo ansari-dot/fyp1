@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
+import { API_BASE_URL } from './apiConfig';
 import {
   getPrimaryItemImageUrl,
   normalizeConditionLabel,
@@ -18,12 +19,26 @@ export {
 export const FALLBACK_GARMENT_IMAGE: ImageSourcePropType = require('@/assets/images/clean-rack-crop.png');
 export const FALLBACK_AVATAR_IMAGE: ImageSourcePropType = require('@/assets/images/b1_thumb.jpg');
 
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+
+function toAbsoluteImageUrl(url?: string | null): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+    return trimmed;
+  }
+  const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${API_ORIGIN}${path}`;
+}
+
 export function resolveImageSource(
   url?: string | null,
   fallback: ImageSourcePropType = FALLBACK_GARMENT_IMAGE
 ): ImageSourcePropType {
-  if (url && typeof url === 'string' && url.trim().length > 0) {
-    return { uri: url.trim() };
+  const absolute = toAbsoluteImageUrl(url);
+  if (absolute) {
+    return { uri: absolute };
   }
   return fallback;
 }
@@ -36,8 +51,8 @@ export function getAllItemImageSources(item: any): ImageSourcePropType[] {
       return (a?.orderIndex ?? 0) - (b?.orderIndex ?? 0);
     });
     const uris = sorted
-      .map((img) => img?.url)
-      .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+      .map((img) => toAbsoluteImageUrl(img?.url))
+      .filter((u): u is string => Boolean(u))
       .map((uri) => ({ uri }));
     if (uris.length > 0) return uris;
   }

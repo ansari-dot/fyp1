@@ -61,7 +61,7 @@ app.get('/', (_req, res) =>
 );
 
 // Static uploads (for any local-only fallback assets)
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '7d', etag: true }));
 
 // Rate limit on the entire API
 app.use(`/api/${env.apiVersion}`, standardLimiter, apiRoutes);
