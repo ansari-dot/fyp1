@@ -75,9 +75,14 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             <Text style={styles.name} numberOfLines={1}>
               {participant.name}
             </Text>
-            <Text style={[styles.status, isTyping && styles.typingStatus]}>
-              {isTyping ? 'Typing...' : participant.isOnline ? 'Online' : participant.lastSeen || 'Offline'}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              {!isTyping && participant.isOnline && (
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#22C55E' }} />
+              )}
+              <Text style={[styles.status, isTyping && styles.typingStatus, !isTyping && participant.isOnline && { color: '#16A34A', fontWeight: '600' }]}>
+                {isTyping ? 'Typing...' : participant.isOnline ? 'Online' : participant.lastSeen || 'Offline'}
+              </Text>
+            </View>
           </View>
         </TouchableOpacity>
       </View>

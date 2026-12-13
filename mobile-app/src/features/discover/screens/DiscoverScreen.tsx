@@ -169,7 +169,9 @@ export const DiscoverScreen: React.FC = () => {
               color={Colors.primary}
             />
             <Text style={styles.locationPillText} numberOfLines={1}>
-              {locationName ? locationName : 'Set location'}
+              {maxDistanceKm !== null || sortBy === 'nearest'
+                ? locationName || 'Set location'
+                : 'Pakistan'}
             </Text>
             <Ionicons name="chevron-down" size={14} color={Colors.textSecondary} />
           </TouchableOpacity>

@@ -38,7 +38,7 @@ export const NearbySwaps: React.FC<NearbySwapsProps> = ({
     <View style={styles.container}>
       <SectionHeader
         title="Nearby swaps"
-        badgeText={hasLocation ? `Within ${radiusKm} km` : 'Set location'}
+        badgeText={hasLocation ? 'In your city' : 'Set location'}
         actionText="See all →"
         onActionPress={onSeeAllPress}
       />
@@ -62,7 +62,7 @@ export const NearbySwaps: React.FC<NearbySwapsProps> = ({
         >
           <Ionicons name="radio-outline" size={20} color={Colors.primary} />
           <Text style={styles.emptyText}>
-            No swaps within {radiusKm} km. Tap to expand radius or change city.
+            No swaps found in your city yet.
           </Text>
         </TouchableOpacity>
       ) : (

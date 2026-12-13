@@ -150,16 +150,58 @@ export const useMessages = (conversationId: string) => {
     return allConversations.find((c) => c.id === conversationId);
   }, [allConversations, conversationId]);
 
+  const [isPartnerOnline, setIsPartnerOnline] = useState(false);
+
   const participant: Participant = useMemo(() => {
-    if (conversation?.participant) return conversation.participant;
+    if (conversation?.participant) {
+      return {
+        ...conversation.participant,
+        isOnline: isPartnerOnline || conversation.participant.isOnline,
+      };
+    }
     return {
       id: '',
       name: 'Chat',
       username: '',
       avatar: FALLBACK_AVATAR_IMAGE,
-      isOnline: false,
+      isOnline: isPartnerOnline,
     };
-  }, [conversation]);
+  }, [conversation, isPartnerOnline]);
+
+  useEffect(() => {
+    const partnerId = Number(conversation?.participant?.id);
+    if (!Number.isInteger(partnerId) || partnerId <= 0) return;
+
+    let active = true;
+    let attachedSocket: any = null;
+
+    const handlePresenceUpdate = (payload: any) => {
+      if (!active || !payload) return;
+      if (Number(payload.userId) === partnerId) {
+        setIsPartnerOnline(Boolean(payload.online ?? payload.isOnline));
+      }
+    };
+
+    void socketService.connect().then((socket) => {
+      if (!active || !socket) return;
+      attachedSocket = socket;
+      socket.emit('presence:get', { userIds: [partnerId] }, (res: any) => {
+        if (!active || !res?.ok || !res?.states) return;
+        const st = Array.isArray(res.states)
+          ? res.states.find((s: any) => Number(s.userId) === partnerId)
+          : (res.states[partnerId] ?? res.states[String(partnerId)]);
+        if (st) {
+          setIsPartnerOnline(Boolean(st.online ?? st.isOnline));
+        }
+      });
+      socket.on('presence:update', handlePresenceUpdate);
+    });
+
+    return () => {
+      active = false;
+      attachedSocket?.off?.('presence:update', handlePresenceUpdate);
+    };
+  }, [conversation?.participant?.id]);
 
   const messages: Message[] = useMemo(() => {
     return allMessages[conversationId] || [];

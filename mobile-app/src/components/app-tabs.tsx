@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -16,6 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/theme';
 import { useAuthStore } from '@/features/auth/store/auth.store';
+import { NotificationBadge } from '@/components/NotificationBadge';
+import { useUnreadCountsStore } from '@/services/notifications/unreadCounts.store';
 import { SellSwapService } from '@/features/sell-swap/services/sell-swap.service';
 import { setPendingAIHandoff } from '@/features/sell-swap/services/ai-handoff.store';
 import { UploadedPhoto } from '@/features/sell-swap/types/sell-swap.types';
@@ -31,6 +33,15 @@ export default function AppTabs() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const onboardingCompleted = useAuthStore((s) => s.user?.onboardingCompleted);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const unreadMessages = useUnreadCountsStore((s) => s.unreadMessages);
+  const refreshCounts = useUnreadCountsStore((s) => s.refreshCounts);
+  const startListening = useUnreadCountsStore((s) => s.startListening);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    startListening();
+    void refreshCounts();
+  }, [isAuthenticated, refreshCounts, startListening]);
 
   const handlePickedAsset = async (asset: ImagePicker.ImagePickerAsset) => {
     const photo: UploadedPhoto = {
@@ -214,6 +225,7 @@ export default function AppTabs() {
         activeIcon="chatbubble-ellipses"
         inactiveIcon="chatbubble-ellipses-outline"
         isFocused={isMessagesActive}
+        badgeCount={unreadMessages}
         onPress={() => navigateToTab('/chat')}
       />
 
@@ -292,6 +304,7 @@ interface TabButtonProps {
   activeIcon: IconName;
   inactiveIcon: IconName;
   isFocused: boolean;
+  badgeCount?: number;
   onPress: () => void;
 }
 
@@ -300,6 +313,7 @@ function TabButton({
   activeIcon,
   inactiveIcon,
   isFocused,
+  badgeCount = 0,
   onPress,
 }: TabButtonProps) {
   const scheme = useColorScheme();
@@ -318,11 +332,14 @@ function TabButton({
         pressed && styles.tabButtonPressed,
       ]}
     >
-      <Ionicons
-        name={isFocused ? activeIcon : inactiveIcon}
-        size={22}
-        color={isFocused ? activeColor : inactiveColor}
-      />
+      <View style={{ position: 'relative' }}>
+        <Ionicons
+          name={isFocused ? activeIcon : inactiveIcon}
+          size={22}
+          color={isFocused ? activeColor : inactiveColor}
+        />
+        <NotificationBadge count={badgeCount} />
+      </View>
       <Text
         style={[
           styles.tabLabel,

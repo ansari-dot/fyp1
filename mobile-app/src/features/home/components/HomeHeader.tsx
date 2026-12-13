@@ -8,6 +8,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radius, Spacing, Typography } from '@/theme';
+import { NotificationBadge } from '@/components/NotificationBadge';
+import { useUnreadCountsStore } from '@/services/notifications/unreadCounts.store';
 import { UserProfile } from '../types';
 
 interface HomeHeaderProps {
@@ -23,6 +25,9 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   onNotificationPress,
   onProfilePress,
 }) => {
+  const storeUnreadNotifications = useUnreadCountsStore((s) => s.unreadNotifications);
+  const badgeCount = typeof unreadCount === 'number' ? unreadCount : storeUnreadNotifications;
+
   return (
     <View style={styles.container}>
       {/* Top brand & actions row */}
@@ -44,13 +49,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
               size={24}
               color={Colors.text}
             />
-            {typeof unreadCount === 'number' ? (
-              unreadCount > 0 ? (
-                <View style={styles.notificationDot} />
-              ) : null
-            ) : (
-              user.hasUnreadNotifications && <View style={styles.notificationDot} />
-            )}
+            <NotificationBadge count={badgeCount} style={{ top: 2, right: 2 }} />
           </Pressable>
 
           {/* User Profile Avatar */}

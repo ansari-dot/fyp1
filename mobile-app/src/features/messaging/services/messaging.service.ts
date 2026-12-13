@@ -42,7 +42,7 @@ function mapRawConversation(raw: any, myUserId: number): Conversation {
       name: partnerName,
       username: `@${partnerName.toLowerCase().replace(/\s+/g, '')}`,
       avatar: resolveImageSource(partnerRaw?.profileImage, FALLBACK_AVATAR_IMAGE),
-      isOnline: false,
+      isOnline: Boolean(partnerRaw?.isOnline ?? raw.isOnline ?? false),
     },
     lastMessage: lastMsgObj?.message ? String(lastMsgObj.message) : 'Swap chat started',
     lastMessageTime: formatMessageTime(lastTimestamp),

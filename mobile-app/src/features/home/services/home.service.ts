@@ -84,7 +84,7 @@ export class HomeService {
 
     const catSuffix = parsedCatId && Number.isInteger(parsedCatId) ? `&categoryId=${parsedCatId}` : '';
     const nearbyQuery = hasCoords
-      ? `/items/nearby?lat=${locState.latitude}&lng=${locState.longitude}&radius=${radiusKm}&limit=8${catSuffix}`
+      ? `/items/nearby?lat=${locState.latitude}&lng=${locState.longitude}&radius=50&limit=10${catSuffix}`
       : null;
 
     const [

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { Colors, Radius, Spacing, Typography } from '@/theme';
 import { isValidCoordinates } from '@/services/location/locationService';
 import { useLocationStore } from '@/services/location/locationStore';
+import { LocationPickerModal } from '@/components/LocationPickerModal';
 import { DiscoverFilterModal } from '@/features/discover/components/DiscoverFilterModal';
 import { useDiscoverStore } from '@/features/discover/store/discover.store';
 import { ProductCondition, SortOption } from '@/features/discover/types/discover.types';
@@ -37,6 +38,8 @@ export const HomeScreen: React.FC = () => {
   const latitude = useLocationStore((s) => s.latitude);
   const longitude = useLocationStore((s) => s.longitude);
   const setSavedRadiusKm = useLocationStore((s) => s.setRadiusKm);
+  const useCurrentGpsLocation = useLocationStore((s) => s.useCurrentGpsLocation);
+  const isLocationHydrated = useLocationStore((s) => s.isHydrated);
   const hasLocation = isValidCoordinates(latitude, longitude);
 
   const sortBy = useDiscoverStore((s) => s.sortBy);
@@ -50,6 +53,14 @@ export const HomeScreen: React.FC = () => {
   const resetDiscoverFilters = useDiscoverStore((s) => s.resetFilters);
 
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const hasPromptedLocationRef = useRef(false);
+
+  useEffect(() => {
+    if (!isLocationHydrated || hasPromptedLocationRef.current) return;
+    hasPromptedLocationRef.current = true;
+    void useCurrentGpsLocation();
+  }, [isLocationHydrated, useCurrentGpsLocation]);
 
   const activeFilterCount =
     (sortBy !== 'recent' ? 1 : 0) +
@@ -169,7 +180,7 @@ export const HomeScreen: React.FC = () => {
   };
 
   const handleSeeAllNearby = () => {
-    router.push({ pathname: '/browse', params: { sortBy: 'nearest', radius: String(radiusKm) } });
+    router.push('/nearby');
   };
 
   const handleAddSwap = () => {
@@ -300,7 +311,7 @@ export const HomeScreen: React.FC = () => {
             onFavoritePress={toggleNearbyFavorite}
             onSeeAllPress={handleSeeAllNearby}
             onAddPress={handleAddSwap}
-            onSetLocationPress={() => router.push('/location-settings')}
+            onSetLocationPress={() => setIsLocationModalOpen(true)}
           />
 
           {/* 7. Swappers of the Week */}
@@ -319,6 +330,11 @@ export const HomeScreen: React.FC = () => {
           currentMaxDistance={maxDistanceKm}
           onApply={handleApplyHomeFilters}
           onReset={resetDiscoverFilters}
+        />
+
+        <LocationPickerModal
+          visible={isLocationModalOpen}
+          onClose={() => setIsLocationModalOpen(false)}
         />
       </SafeAreaView>
     </View>
