@@ -1,3 +1,21 @@
+export function resolveImageUrl(url: string | null | undefined, apiOrigin: string): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  const origin = apiOrigin.replace(/\/+$/, '');
+
+  const localUrl = trimmed.match(
+    /^https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d+)?(\/[^?#]*)?([?#].*)?$/i
+  );
+  if (localUrl) {
+    return `${origin}${localUrl[1] || '/'}${localUrl[2] || ''}`;
+  }
+  if (/^(?:https?:\/\/|data:)/i.test(trimmed)) return trimmed;
+
+  const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${origin}${path}`;
+}
+
 export function getPrimaryItemImageUrl(item: any): string | null {
   if (Array.isArray(item?.images) && item.images.length > 0) {
     const primary = item.images.find((img: any) => img?.isPrimary) || item.images[0];

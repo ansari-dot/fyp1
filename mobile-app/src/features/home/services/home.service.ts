@@ -129,7 +129,7 @@ export class HomeService {
           title: String(b.title || 'Refresh Your Wardrobe'),
           description: String(b.subtitle || 'Trade clothes sustainably with local members.'),
           ctaText: 'Start Swapping',
-          image: b.imageUrl ? { uri: b.imageUrl } : DEFAULT_PROMO_BANNER_IMAGE,
+          image: resolveImageSource(b.imageUrl, DEFAULT_PROMO_BANNER_IMAGE),
         }))
       : [];
 

@@ -3,6 +3,7 @@ import { API_BASE_URL } from './apiConfig';
 import {
   getPrimaryItemImageUrl,
   normalizeConditionLabel,
+  resolveImageUrl,
   toBackendCondition,
   toBackendGender,
   toUiGender,
@@ -21,22 +22,11 @@ export const FALLBACK_AVATAR_IMAGE: ImageSourcePropType = require('@/assets/imag
 
 const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
 
-function toAbsoluteImageUrl(url?: string | null): string | null {
-  if (!url || typeof url !== 'string') return null;
-  const trimmed = url.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
-    return trimmed;
-  }
-  const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  return `${API_ORIGIN}${path}`;
-}
-
 export function resolveImageSource(
   url?: string | null,
   fallback: ImageSourcePropType = FALLBACK_GARMENT_IMAGE
 ): ImageSourcePropType {
-  const absolute = toAbsoluteImageUrl(url);
+  const absolute = resolveImageUrl(url, API_ORIGIN);
   if (absolute) {
     return { uri: absolute };
   }
@@ -51,7 +41,7 @@ export function getAllItemImageSources(item: any): ImageSourcePropType[] {
       return (a?.orderIndex ?? 0) - (b?.orderIndex ?? 0);
     });
     const uris = sorted
-      .map((img) => toAbsoluteImageUrl(img?.url))
+      .map((img) => resolveImageUrl(img?.url, API_ORIGIN))
       .filter((u): u is string => Boolean(u))
       .map((uri) => ({ uri }));
     if (uris.length > 0) return uris;

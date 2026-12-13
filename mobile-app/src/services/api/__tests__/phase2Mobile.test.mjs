@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   normalizeConditionLabel,
+  resolveImageUrl,
   toBackendCondition,
   toBackendGender,
   toUiGender,
@@ -30,6 +31,32 @@ test('itemMapper normalizes conditions and genders consistently across frontend 
   assert.equal(toBackendGender('Unisex'), 'unisex');
   assert.equal(toUiGender('female'), 'Female');
   assert.equal(toUiGender('male'), 'Male');
+});
+
+test('image URLs resolve relative and loopback API paths to the device-reachable API origin', () => {
+  const apiOrigin = 'http://192.168.1.25:4000';
+
+  assert.equal(
+    resolveImageUrl('/uploads/item.jpg', apiOrigin),
+    `${apiOrigin}/uploads/item.jpg`
+  );
+  assert.equal(
+    resolveImageUrl('http://localhost:4000/uploads/item.jpg', apiOrigin),
+    `${apiOrigin}/uploads/item.jpg`
+  );
+  assert.equal(
+    resolveImageUrl('http://127.0.0.1:4000/uploads/item.jpg', apiOrigin),
+    `${apiOrigin}/uploads/item.jpg`
+  );
+  assert.equal(
+    resolveImageUrl('http://localhost:4000?token=test', apiOrigin),
+    `${apiOrigin}/?token=test`
+  );
+  assert.equal(
+    resolveImageUrl('https://images.example.com/item.jpg', apiOrigin),
+    'https://images.example.com/item.jpg'
+  );
+  assert.equal(resolveImageUrl(null, apiOrigin), null);
 });
 
 test('Phase 2 mobile feature services and hooks no longer import mock data or use setTimeout fakes', () => {
