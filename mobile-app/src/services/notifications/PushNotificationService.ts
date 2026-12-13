@@ -415,13 +415,17 @@ class PushNotificationService {
     );
 
     // 3. Cold-start check (app was completely closed and opened via notification tap)
-    Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (response && navigationHandler) {
-        const data = response.notification.request.content.data || {};
-        console.log('[PushService] Cold-start notification response detected:', data);
-        navigationHandler(data);
-      }
-    });
+    if (Platform.OS !== 'web' && typeof Notifications.getLastNotificationResponseAsync === 'function') {
+      Notifications.getLastNotificationResponseAsync()
+        .then((response) => {
+          if (response && navigationHandler) {
+            const data = response.notification.request.content.data || {};
+            console.log('[PushService] Cold-start notification response detected:', data);
+            navigationHandler(data);
+          }
+        })
+        .catch(() => {});
+    }
 
     // 4. Token refresh listener (native device token rotation -> resolve Expo push token cleanly)
     if (typeof Notifications.addPushTokenListener === 'function') {

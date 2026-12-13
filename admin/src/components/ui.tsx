@@ -2,7 +2,7 @@
  * Shared admin UI primitives. Every page builds on these so spacing,
  * typography and states stay consistent.
  */
-import { ButtonHTMLAttributes, ReactNode } from 'react';
+import { ButtonHTMLAttributes, ReactNode, useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, Inbox, Loader2, Search } from 'lucide-react';
 import { Link } from 'wouter';
 
@@ -389,17 +389,24 @@ export function EntityCell({
   subtitle?: ReactNode;
   rounded?: 'full' | 'md';
 }) {
+  const [imgError, setImgError] = useState(false);
+  const apiOrigin = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1').replace(/\/api\/v1\/?$/, '');
+  const normalized = image && image.startsWith('uploads/') ? `/${image}` : image;
+  const src = normalized && normalized.startsWith('/uploads/') ? `${apiOrigin}${normalized}` : normalized;
+  const svgFallback =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#E8EFE9"/><path d="M13 26l5-6 4 5 3-4 5 5H13z" fill="#2E4D3A" opacity="0.55"/><circle cx="15" cy="14" r="2.5" fill="#2E4D3A" opacity="0.55"/></svg>`
+    );
+
   return (
     <div className="flex items-center gap-3 min-w-0">
-      {image ? (
-        <img
-          src={image}
-          alt=""
-          className={cx('w-8 h-8 object-cover shrink-0 bg-muted', rounded === 'full' ? 'rounded-full' : 'rounded-md')}
-        />
-      ) : (
-        <div className={cx('w-8 h-8 shrink-0 bg-muted', rounded === 'full' ? 'rounded-full' : 'rounded-md')} />
-      )}
+      <img
+        src={src && !imgError ? src : svgFallback}
+        alt=""
+        onError={() => setImgError(true)}
+        className={cx('w-9 h-9 object-cover shrink-0 bg-muted', rounded === 'full' ? 'rounded-full' : 'rounded-lg')}
+      />
       <div className="min-w-0">
         <p className="font-medium text-primary truncate">{title}</p>
         {subtitle && <p className="text-xs text-muted-foreground truncate">{subtitle}</p>}

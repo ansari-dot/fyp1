@@ -1,6 +1,15 @@
 import { Link } from 'wouter';
-import { useEffect, useState } from 'react';
-import { Users as UsersIcon, Package, Repeat, ShieldAlert, ArrowRight } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Users as UsersIcon,
+  Shirt,
+  Repeat,
+  Flag,
+  ArrowRight,
+  FileText,
+  Box,
+  MoreHorizontal,
+} from 'lucide-react';
 import Card from '../components/Card';
 import StatusBadge from '../components/StatusBadge';
 import { useToast } from '../components/Toast';
@@ -10,7 +19,6 @@ import {
   EntityCell,
   ErrorState,
   LoadingState,
-  StatCard,
   Table,
   Td,
   Th,
@@ -23,11 +31,58 @@ import type { AdminReport, AdminUser, AdminItem } from '../lib/mockData';
 
 const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString();
 
-function ViewAll({ href }: { href: string }) {
+function ViewAll({ href, label = 'View all' }: { href: string; label?: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
-      View all <ArrowRight size={14} />
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent-soft text-accent text-xs font-semibold hover:bg-accent hover:text-white transition-colors"
+    >
+      {label} <ArrowRight size={13} />
     </Link>
+  );
+}
+
+interface KpiCardProps {
+  label: string;
+  value: string;
+  hint?: string;
+  icon: ReactNode;
+  iconBg: string;
+  waveColor: string;
+  href?: string;
+  loading?: boolean;
+}
+
+function KpiCard({ label, value, hint, icon, iconBg, waveColor, href, loading }: KpiCardProps) {
+  const inner = (
+    <div className="relative overflow-hidden rounded-2xl bg-surface border border-border/80 p-4 shadow-[0_2px_14px_-4px_rgba(91,80,246,0.07)] hover:shadow-[0_6px_20px_-4px_rgba(91,80,246,0.12)] transition-shadow h-full">
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -right-4 -bottom-4 w-24 h-20 rounded-full opacity-35 blur-lg ${waveColor}`}
+      />
+      <div className="relative flex items-start gap-3">
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
+          {icon}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-muted-foreground truncate">{label}</p>
+          {loading ? (
+            <div className="h-7 w-14 rounded-md bg-muted animate-pulse mt-1" />
+          ) : (
+            <p className="text-2xl font-bold text-primary tabular-nums tracking-tight mt-0.5">{value}</p>
+          )}
+          {hint && <p className="text-[11px] text-muted-foreground mt-1 truncate">{hint}</p>}
+        </div>
+      </div>
+    </div>
+  );
+
+  return href ? (
+    <Link href={href} className="block">
+      {inner}
+    </Link>
+  ) : (
+    inner
   );
 }
 
@@ -99,43 +154,51 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Key metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
-          label="Total users"
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          label="Total Users"
           value={fmt(stats?.users.total)}
           hint={stats ? `+${fmt(stats.users.newThisWeek)} this week` : undefined}
-          icon={<UsersIcon size={16} />}
+          icon={<UsersIcon size={20} />}
+          iconBg="bg-blue-50 text-blue-600"
+          waveColor="bg-blue-200"
           href="/users"
           loading={loading && !stats}
         />
-        <StatCard
-          label="Available listings"
+        <KpiCard
+          label="Available Listings"
           value={fmt(stats?.items.available)}
           hint={stats ? `${fmt(stats.items.total)} listings in total` : undefined}
-          icon={<Package size={16} />}
+          icon={<Shirt size={20} />}
+          iconBg="bg-emerald-50 text-emerald-600"
+          waveColor="bg-emerald-200"
           loading={loading && !stats}
         />
-        <StatCard
-          label="Completed swaps"
+        <KpiCard
+          label="Completed Swaps"
           value={fmt(stats?.swaps.completed)}
           hint={stats ? `${fmt(stats.swaps.pending)} pending · ${fmt(stats.swaps.total)} total` : undefined}
-          icon={<Repeat size={16} />}
+          icon={<Repeat size={20} />}
+          iconBg="bg-indigo-50 text-indigo-600"
+          waveColor="bg-indigo-200"
           href="/analytics"
           loading={loading && !stats}
         />
-        <StatCard
-          label="Pending reports"
+        <KpiCard
+          label="Pending Reports"
           value={fmt(stats?.reports.pending)}
           hint="Awaiting moderation"
-          icon={<ShieldAlert size={16} />}
+          icon={<Flag size={20} />}
+          iconBg="bg-amber-50 text-amber-600"
+          waveColor="bg-amber-200"
           href="/reports"
           loading={loading && !stats}
         />
       </div>
 
-      <div className="grid xl:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Recent reports */}
         <Card title="Recent reports" action={<ViewAll href="/reports" />} flush>
           {loading && recentReports.length === 0 ? (
@@ -230,7 +293,11 @@ export default function Dashboard() {
       </div>
 
       {/* Latest listings */}
-      <Card title="Latest available listings" flush>
+      <Card
+        title="Latest available listings"
+        action={<ViewAll href="/categories" label="View all listings" />}
+        flush
+      >
         {loading && recentItems.length === 0 ? (
           <LoadingState />
         ) : recentItems.length === 0 ? (
@@ -243,6 +310,9 @@ export default function Dashboard() {
                 <Th>Owner</Th>
                 <Th>Category</Th>
                 <Th>Listed</Th>
+                <Th align="right">
+                  <span className="sr-only">Actions</span>
+                </Th>
               </tr>
             </thead>
             <tbody>
@@ -252,8 +322,21 @@ export default function Dashboard() {
                     <EntityCell image={it.image} title={it.title} rounded="md" />
                   </Td>
                   <Td className="text-muted-foreground">{it.user}</Td>
-                  <Td className="text-muted-foreground">{it.category}</Td>
+                  <Td>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+                      {it.category}
+                    </span>
+                  </Td>
                   <Td className="text-muted-foreground whitespace-nowrap">{it.createdAt}</Td>
+                  <Td align="right">
+                    <Link
+                      href="/categories"
+                      aria-label={`View ${it.title}`}
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted-foreground hover:bg-muted hover:text-primary"
+                    >
+                      <MoreHorizontal size={16} />
+                    </Link>
+                  </Td>
                 </tr>
               ))}
             </tbody>

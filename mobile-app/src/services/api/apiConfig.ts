@@ -25,6 +25,11 @@ const getDefaultApiUrl = () => {
     return 'http://10.0.2.2:4000/api/v1';
   }
 
+  // Web browser runs on the same host machine
+  if (Platform.OS === 'web') {
+    return 'http://localhost:4000/api/v1';
+  }
+
   // Fallback to active LAN IP for physical device Wi-Fi connection
   return 'http://192.168.1.22:4000/api/v1';
 };

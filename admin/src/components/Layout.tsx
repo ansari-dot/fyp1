@@ -25,7 +25,7 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <PendingReportsProvider>
       <div className="min-h-screen flex bg-background text-primary font-body">
-        <aside className="hidden lg:block w-60 h-screen sticky top-0 shrink-0">
+        <aside className="hidden lg:block w-56 h-screen sticky top-0 shrink-0">
           <Sidebar />
         </aside>
 
@@ -55,7 +55,7 @@ export default function Layout({ children }: LayoutProps) {
 
         <div className="flex-1 min-w-0 flex flex-col">
           <TopBar onOpenMenu={() => setDrawerOpen(true)} />
-          <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">{children}</main>
+          <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-4 lg:py-5">{children}</main>
         </div>
       </div>
     </PendingReportsProvider>

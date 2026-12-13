@@ -53,6 +53,18 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
   const badge = getStatusBadge();
 
+  const [completing, setCompleting] = React.useState(false);
+
+  const handleCompletePress = async () => {
+    if (completing || !onComplete) return;
+    setCompleting(true);
+    try {
+      await onComplete(swap);
+    } finally {
+      setCompleting(false);
+    }
+  };
+
   return (
     <TouchableOpacity
       style={styles.card}
@@ -140,7 +152,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
       {swap.status === 'accepted' && (
         <View style={styles.actionsRow}>
-          {onChat && (
+          {onChat ? (
             <TouchableOpacity
               style={[styles.completeButton, { flex: 1, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.primary }]}
               onPress={() => onChat(swap)}
@@ -149,22 +161,42 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               <Ionicons name="chatbubble-outline" size={16} color={Colors.primary} />
               <Text style={[styles.completeText, { color: Colors.primary }]}>Open in Chat</Text>
             </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={[styles.completeButton, { flex: 1, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.primary }]}
+              onPress={() => onPress(swap)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="chatbubbles-outline" size={16} color={Colors.primary} />
+              <Text style={[styles.completeText, { color: Colors.primary }]}>Chat &amp; Options</Text>
+            </TouchableOpacity>
           )}
           <TouchableOpacity
-            style={[styles.completeButton, { flex: 1 }]}
-            onPress={() => onComplete?.(swap)}
+            style={[
+              styles.completeButton,
+              { flex: 1 },
+              (completing || swap.isConfirmedByMe) && { opacity: 0.6 },
+            ]}
+            onPress={handleCompletePress}
+            disabled={completing || Boolean(swap.isConfirmedByMe)}
             activeOpacity={0.8}
           >
             <Ionicons name="checkmark-done" size={16} color={Colors.textLight} />
-            <Text style={styles.completeText}>Confirm Complete</Text>
+            <Text style={styles.completeText}>
+              {swap.isConfirmedByMe ? 'Waiting for Partner' : completing ? 'Completed' : 'Confirm Complete'}
+            </Text>
           </TouchableOpacity>
         </View>
       )}
 
       {swap.status === 'completed' && !swap.hasReviewed && swap.counterpartyId && onReview && (
         <View style={styles.actionsRow}>
+          <View style={[styles.completeButton, { flex: 1, opacity: 0.55 }]}>
+            <Ionicons name="checkmark-done" size={16} color={Colors.textLight} />
+            <Text style={styles.completeText}>Completed</Text>
+          </View>
           <TouchableOpacity
-            style={styles.reviewButton}
+            style={[styles.reviewButton, { flex: 1 }]}
             onPress={() => onReview(swap)}
             activeOpacity={0.8}
           >

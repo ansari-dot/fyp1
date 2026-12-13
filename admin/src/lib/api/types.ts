@@ -9,6 +9,7 @@ export interface ApiUser {
   role: 'user' | 'admin';
   status: 'active' | 'blocked' | 'pending';
   isVerified?: boolean;
+  profileImage?: string | null;
   avatarUrl?: string | null;
   bio?: string | null;
   rating?: number | null;
@@ -28,7 +29,8 @@ export interface ApiCategory {
 
 export interface ApiItemImage {
   id: number;
-  imageUrl: string;
+  url?: string;
+  imageUrl?: string;
   isPrimary?: boolean;
 }
 
@@ -112,7 +114,7 @@ export const adaptUser = (u: ApiUser): AdminUser => ({
   id: String(u.id),
   name: u.name,
   email: u.email,
-  avatar: u.avatarUrl || FALLBACK_AVATAR,
+  avatar: u.profileImage || u.avatarUrl || FALLBACK_AVATAR,
   role: u.role,
   status: (u.status === 'pending' ? 'active' : u.status) as 'active' | 'blocked',
   joined: formatDate(u.createdAt),
@@ -122,10 +124,11 @@ export const adaptUser = (u: ApiUser): AdminUser => ({
 });
 
 export const adaptItem = (i: ApiItem): AdminItem => {
+  const primaryImg = i.images?.find((img) => img.isPrimary) || i.images?.[0];
   const image =
     i.primaryImage ||
-    i.images?.find((img) => img.isPrimary)?.imageUrl ||
-    i.images?.[0]?.imageUrl ||
+    primaryImg?.url ||
+    primaryImg?.imageUrl ||
     FALLBACK_ITEM;
   return {
     id: String(i.id),
@@ -164,15 +167,17 @@ export const adaptReport = (r: ApiReport): AdminReport => {
     ? {
         id: String(r.reporter.id),
         name: r.reporter.name,
-        avatar: r.reporter.avatarUrl || FALLBACK_AVATAR,
+        avatar: r.reporter.profileImage || r.reporter.avatarUrl || FALLBACK_AVATAR,
       }
     : { id: String(r.reporterId), name: 'Unknown', avatar: FALLBACK_AVATAR };
 
   let reported: AdminReport['reported'];
   if (r.reportedItemId && r.reportedItem) {
+    const primaryReportedImg = r.reportedItem.images?.find((img) => img.isPrimary) || r.reportedItem.images?.[0];
     const img =
       r.reportedItem.primaryImage ||
-      r.reportedItem.images?.[0]?.imageUrl ||
+      primaryReportedImg?.url ||
+      primaryReportedImg?.imageUrl ||
       FALLBACK_ITEM;
     reported = {
       type: 'item',
@@ -185,7 +190,7 @@ export const adaptReport = (r: ApiReport): AdminReport => {
       type: 'user',
       id: String(r.reportedUser.id),
       name: r.reportedUser.name,
-      image: r.reportedUser.avatarUrl || FALLBACK_AVATAR,
+      image: r.reportedUser.profileImage || r.reportedUser.avatarUrl || FALLBACK_AVATAR,
     };
   } else {
     reported = {

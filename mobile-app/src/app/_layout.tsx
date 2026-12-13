@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme, View } from 'react-native';
+import { Platform, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 
@@ -163,7 +163,7 @@ export default function TabLayout() {
                   animation: 'default',
                 }}
               />
-              <AppTabs />
+              {Platform.OS !== 'web' && <AppTabs />}
             </View>
           </OverlayProvider>
         </ThemeProvider>

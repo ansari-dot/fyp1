@@ -4,6 +4,7 @@ const { Op } = require('sequelize');
 const {
   User,
   ClothingItem,
+  ClothingImage,
   SwapRequest,
   Report,
   Review,
@@ -73,6 +74,7 @@ const listAllItems = async ({ page = 1, limit = 20, search, available } = {}) =>
     include: [
       { model: User, as: 'owner', attributes: ['id', 'name', 'email'] },
       { model: Category, as: 'category' },
+      { model: ClothingImage, as: 'images' },
     ],
     order: [['createdAt', 'DESC']],
     limit,
